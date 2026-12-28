@@ -1,0 +1,9 @@
+.mapping-table th {
+    min-width: 11rem;
+    max-width: 18rem;
+}
+
+.scroll-list {
+    max-height: 25rem;
+    overflow-y: auto;
+}

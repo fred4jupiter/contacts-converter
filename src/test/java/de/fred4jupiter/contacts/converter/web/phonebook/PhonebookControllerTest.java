@@ -1,0 +1,88 @@
+package de.fred4jupiter.contacts.converter.web.phonebook;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.http.HttpStatus;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+
+import java.io.IOException;
+import java.util.Locale;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class PhonebookControllerTest {
+
+    @Autowired
+    private MockMvcTester mvc;
+
+    private final MockHttpSession session = new MockHttpSession();
+
+    @Test
+    void homeRedirectsToPhonebook() {
+        assertThat(mvc.get().uri("/")).hasStatus3xxRedirection().hasRedirectedUrl("/phonebook");
+    }
+
+    @Test
+    void laterStepsAreLockedWithoutUpload() {
+        assertThat(mvc.get().uri("/phonebook").locale(Locale.ENGLISH)).hasStatusOk()
+            .bodyText().contains("Upload an Excel file first.", "Convert the contacts first.");
+        assertThat(mvc.get().uri("/phonebook/download")).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void uploadConvertAndDownloadExample() throws IOException {
+        uploadExample();
+        assertThat(mvc.get().uri("/phonebook").session(session).locale(Locale.ENGLISH)).hasStatusOk()
+            .bodyText().contains("phonebook-example.xlsx", "Feuerstein, Alf", "Column F (no header)");
+
+        convert("NAME", "", "", "", "HOME_AREA_CODE", "HOME_NUMBER", "MOBILE_AREA_CODE", "MOBILE_NUMBER", "");
+        assertThat(mvc.get().uri("/phonebook").session(session).locale(Locale.GERMAN)).hasStatusOk()
+            .bodyText().contains("023456546548", "XML-Datei herunterladen");
+
+        MvcTestResult download = mvc.get().uri("/phonebook/download").session(session).exchange();
+        assertThat(download).hasStatusOk().hasContentType("application/xml")
+            .hasHeader("Content-Disposition", "attachment; filename=\"phonebook_fritzbox.xml\"");
+        assertThat(download).bodyText().contains("<phonebook name=\"Familie\">", "<realName>Feuerstein, Alf</realName>",
+            ">023456546548</number>", ">016545678345</number>");
+    }
+
+    @Test
+    void invalidMappingIsRejectedAndDiscardsPreviousResult() throws IOException {
+        uploadExample();
+        convert("NAME", "", "", "", "", "HOME_NUMBER", "", "", "");
+        convert("", "", "", "", "", "HOME_NUMBER", "", "", "");
+
+        assertThat(mvc.get().uri("/phonebook/download").session(session)).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void uploadWithoutFileIsRejected() {
+        MvcTestResult result = mvc.post().uri("/phonebook/upload").multipart().exchange();
+
+        assertThat(result).hasStatus3xxRedirection().hasRedirectedUrl("/phonebook");
+        assertThat(result).flash().containsKey("globalMessage");
+    }
+
+    private void uploadExample() throws IOException {
+        byte[] content = new ClassPathResource("phonebook-example.xlsx").getContentAsByteArray();
+        assertThat(mvc.post().uri("/phonebook/upload").multipart()
+            .file(new MockMultipartFile("excelFile", "phonebook-example.xlsx", null, content))
+            .session(session)).hasStatus3xxRedirection().hasRedirectedUrl("/phonebook");
+    }
+
+    private void convert(String... mappings) {
+        var request = mvc.post().uri("/phonebook/convert").session(session).param("phonebookName", "Familie");
+        for (int i = 0; i < mappings.length; i++) {
+            request.param("columnMappings[" + i + "]", mappings[i]);
+        }
+        assertThat(request).hasStatus3xxRedirection().hasRedirectedUrl("/phonebook");
+    }
+}

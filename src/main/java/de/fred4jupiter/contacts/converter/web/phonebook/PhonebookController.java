@@ -1,0 +1,162 @@
+package de.fred4jupiter.contacts.converter.web.phonebook;
+
+import de.fred4jupiter.contacts.converter.excel.ExcelImportException;
+import de.fred4jupiter.contacts.converter.excel.ExcelReader;
+import de.fred4jupiter.contacts.converter.excel.ExcelTable;
+import de.fred4jupiter.contacts.converter.phonebook.ColumnMappingSuggester;
+import de.fred4jupiter.contacts.converter.phonebook.ContactConverter;
+import de.fred4jupiter.contacts.converter.phonebook.ContactField;
+import de.fred4jupiter.contacts.converter.phonebook.ConversionResult;
+import de.fred4jupiter.contacts.converter.phonebook.FritzboxPhonebookWriter;
+import de.fred4jupiter.contacts.converter.phonebook.InvalidMappingException;
+import de.fred4jupiter.contacts.converter.web.WebMessageUtil;
+import org.apache.commons.lang3.StringUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.WebDataBinder;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.InitBinder;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.SessionAttributes;
+import org.springframework.web.bind.support.SessionStatus;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.io.IOException;
+import java.time.Instant;
+
+/**
+ * Converts an Excel sheet to a FRITZ!Box phone book in three steps: upload the file, map the columns to the contact
+ * fields and download the XML file.
+ */
+@Controller
+@RequestMapping("/phonebook")
+@SessionAttributes(PhonebookController.COMMAND_NAME)
+public class PhonebookController {
+
+    static final String COMMAND_NAME = "phonebookCommand";
+
+    static final String DOWNLOAD_FILE_NAME = "phonebook_fritzbox.xml";
+
+    private static final Logger LOG = LoggerFactory.getLogger(PhonebookController.class);
+
+    private static final String PAGE = "phonebook/convert";
+
+    private static final String REDIRECT_TO_PAGE = "redirect:/phonebook";
+
+    private static final int PREVIEW_ROWS = 10;
+
+    private final ExcelReader excelReader;
+
+    private final ColumnMappingSuggester columnMappingSuggester;
+
+    private final ContactConverter contactConverter;
+
+    private final FritzboxPhonebookWriter phonebookWriter;
+
+    private final WebMessageUtil webMessageUtil;
+
+    public PhonebookController(ExcelReader excelReader, ColumnMappingSuggester columnMappingSuggester, ContactConverter contactConverter,
+                               FritzboxPhonebookWriter phonebookWriter, WebMessageUtil webMessageUtil) {
+        this.excelReader = excelReader;
+        this.columnMappingSuggester = columnMappingSuggester;
+        this.contactConverter = contactConverter;
+        this.phonebookWriter = phonebookWriter;
+        this.webMessageUtil = webMessageUtil;
+    }
+
+    /**
+     * Only the column mapping and the phone book name can be changed by the user, the uploaded sheet is kept in the session.
+     */
+    @InitBinder(COMMAND_NAME)
+    public void initBinder(WebDataBinder binder) {
+        binder.setAllowedFields("columnMappings*", "phonebookName");
+    }
+
+    @ModelAttribute(COMMAND_NAME)
+    public PhonebookCommand initCommand() {
+        return new PhonebookCommand();
+    }
+
+    @GetMapping
+    public String showPage(@ModelAttribute(COMMAND_NAME) PhonebookCommand command, Model model) {
+        model.addAttribute("availableFields", ContactField.values());
+        if (command.isUploaded()) {
+            model.addAttribute("previewRows", command.getTable().firstRows(PREVIEW_ROWS));
+        }
+        return PAGE;
+    }
+
+    @PostMapping("/upload")
+    public String upload(@ModelAttribute(COMMAND_NAME) PhonebookCommand command,
+                         @RequestParam(value = "excelFile", required = false) MultipartFile excelFile, RedirectAttributes redirect) {
+        if (excelFile == null || excelFile.isEmpty()) {
+            webMessageUtil.addErrorMsg(redirect, "phonebook.msg.noFileGiven");
+            return REDIRECT_TO_PAGE;
+        }
+
+        try {
+            ExcelTable table = excelReader.read(excelFile.getBytes());
+            command.setUpload(excelFile.getOriginalFilename(), table, columnMappingSuggester.suggestMapping(table));
+            webMessageUtil.addInfoMsg(redirect, "phonebook.msg.uploaded", table.rowCount());
+        } catch (ExcelImportException e) {
+            LOG.info("Could not import Excel file: {}", e.getMessage());
+            webMessageUtil.addErrorMsg(redirect, e.getMsgKey());
+        } catch (IOException e) {
+            LOG.error("Could not read uploaded file: {}", e.getMessage(), e);
+            webMessageUtil.addErrorMsg(redirect, "phonebook.msg.unreadableFile");
+        }
+        return REDIRECT_TO_PAGE;
+    }
+
+    @PostMapping("/convert")
+    public String convert(@ModelAttribute(COMMAND_NAME) PhonebookCommand command, RedirectAttributes redirect) {
+        if (!command.isUploaded()) {
+            webMessageUtil.addErrorMsg(redirect, "phonebook.msg.noFileGiven");
+            return REDIRECT_TO_PAGE;
+        }
+
+        command.setResult(null);
+        command.setPhonebookName(StringUtils.defaultIfBlank(command.getPhonebookName(), PhonebookCommand.DEFAULT_PHONEBOOK_NAME).trim());
+        try {
+            ConversionResult result = contactConverter.convert(command.getTable(), command.getColumnMappings());
+            command.setResult(result);
+            if (result.contacts().isEmpty()) {
+                webMessageUtil.addErrorMsg(redirect, "phonebook.msg.noContacts");
+            } else {
+                webMessageUtil.addInfoMsg(redirect, "phonebook.msg.converted", result.contacts().size());
+            }
+        } catch (InvalidMappingException e) {
+            webMessageUtil.addErrorMsg(redirect, e.getMsgKey());
+        }
+        return REDIRECT_TO_PAGE;
+    }
+
+    @GetMapping("/download")
+    public ResponseEntity<byte[]> download(@ModelAttribute(value = COMMAND_NAME, binding = false) PhonebookCommand command) {
+        if (!command.isConverted() || command.getResult().contacts().isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        byte[] xml = phonebookWriter.write(command.getPhonebookName(), command.getResult().contacts(), Instant.now());
+        return ResponseEntity.ok()
+            .contentType(MediaType.APPLICATION_XML)
+            .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(DOWNLOAD_FILE_NAME).build().toString())
+            .body(xml);
+    }
+
+    @GetMapping("/reset")
+    public String reset(SessionStatus sessionStatus) {
+        sessionStatus.setComplete();
+        return REDIRECT_TO_PAGE;
+    }
+}
