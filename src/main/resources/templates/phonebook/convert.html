@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/web/thymeleaf/layout" layout:decorate="~{_layout}">
+<head>
+    <title th:text="#{phonebook.title}"></title>
+</head>
+<body>
+<div layout:fragment="content" th:with="uploaded=${phonebookCommand.uploaded}, converted=${phonebookCommand.converted}">
+    <h1 th:text="#{phonebook.title}"></h1>
+    <div class="d-flex flex-column gap-3 mb-3">
+
+        <!-- step 1: upload the Excel file -->
+        <section class="card">
+            <div class="card-header d-flex align-items-center gap-2">
+                <span class="badge rounded-pill text-bg-primary">1</span>
+                <h2 class="h5 mb-0 flex-grow-1" th:text="#{phonebook.step.upload}"></h2>
+                <i th:if="${uploaded}" class="fas fa-check-circle text-success" aria-hidden="true"></i>
+            </div>
+            <div class="card-body">
+                <p class="text-body-secondary" th:text="#{phonebook.step.upload.hint}"></p>
+                <form th:action="@{/phonebook/upload}" method="post" enctype="multipart/form-data">
+                    <div class="input-group">
+                        <input class="form-control" id="excelFile" type="file" name="excelFile" required
+                               accept=".xlsx,.xls" th:aria-label="#{phonebook.step.upload}"/>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-upload" aria-hidden="true"></i> <span th:text="#{phonebook.upload.button}"></span>
+                        </button>
+                    </div>
+                </form>
+                <div th:if="${uploaded}" class="small text-body-secondary mt-2">
+                    <i class="fas fa-file-excel" aria-hidden="true"></i>
+                    <span th:text="#{phonebook.uploaded.file(${phonebookCommand.fileName}, ${phonebookCommand.table.sheetName()}, ${phonebookCommand.table.rowCount()})}"></span>
+                    <a th:href="@{/phonebook/reset}" class="ms-2" th:text="#{phonebook.reset}"></a>
+                </div>
+            </div>
+        </section>
+
+        <!-- step 2: map the columns, requires step 1 -->
+        <section class="card">
+            <div class="card-header d-flex align-items-center gap-2">
+                <span class="badge rounded-pill" th:classappend="${uploaded} ? 'text-bg-primary' : 'text-bg-secondary'">2</span>
+                <h2 class="h5 mb-0 flex-grow-1" th:text="#{phonebook.step.mapping}"></h2>
+                <i th:if="${converted}" class="fas fa-check-circle text-success" aria-hidden="true"></i>
+                <i th:unless="${uploaded}" class="fas fa-lock text-body-secondary" aria-hidden="true"></i>
+            </div>
+            <div class="card-body">
+                <div th:unless="${uploaded}" class="text-body-secondary" th:text="#{phonebook.step.mapping.locked}"></div>
+
+                <form th:if="${uploaded}" th:action="@{/phonebook/convert}" th:object="${phonebookCommand}" method="post">
+                    <p class="text-body-secondary" th:text="#{phonebook.step.mapping.hint}"></p>
+
+                    <div class="table-responsive mb-3">
+                        <table class="table table-sm table-striped align-middle mapping-table">
+                            <thead>
+                            <tr>
+                                <th th:each="column, stat : *{table.columns()}" scope="col"
+                                    th:with="label=${column.hasHeader()} ? ${column.header()} : #{phonebook.column.noHeader(${column.letter()})}">
+                                    <div class="small text-body-secondary text-truncate" th:text="${label}" th:title="${label}"></div>
+                                    <select class="form-select form-select-sm column-mapping" th:field="*{columnMappings[__${stat.index}__]}"
+                                            th:aria-label="${label}">
+                                        <option value="" th:text="#{phonebook.field.ignore}"></option>
+                                        <option th:each="field : ${availableFields}" th:value="${field}" th:text="#{${field.msgKey}}"></option>
+                                    </select>
+                                </th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="row : ${previewRows}">
+                                <td th:each="value : ${row.values()}" class="small" th:text="${#strings.abbreviate(value, 100)}"></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="small text-body-secondary mb-3" th:if="*{table.rowCount()} > ${#lists.size(previewRows)}"
+                         th:text="#{phonebook.preview.more(${#lists.size(previewRows)}, *{table.rowCount()})}"></div>
+
+                    <div class="row mb-3">
+                        <div class="col-12 col-md-6 col-lg-4">
+                            <label for="phonebookName" class="form-label" th:text="#{phonebook.name}"></label>
+                            <input type="text" id="phonebookName" class="form-control" th:field="*{phonebookName}" maxlength="50" autocomplete="off"/>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-exchange-alt" aria-hidden="true"></i> <span th:text="#{phonebook.convert.button}"></span>
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- step 3: check the converted contacts and download the XML file, requires step 2 -->
+        <section class="card">
+            <div class="card-header d-flex align-items-center gap-2">
+                <span class="badge rounded-pill" th:classappend="${converted} ? 'text-bg-primary' : 'text-bg-secondary'">3</span>
+                <h2 class="h5 mb-0 flex-grow-1" th:text="#{phonebook.step.download}"></h2>
+                <i th:unless="${converted}" class="fas fa-lock text-body-secondary" aria-hidden="true"></i>
+            </div>
+            <div class="card-body">
+                <div th:unless="${converted}" class="text-body-secondary" th:text="#{phonebook.step.download.locked}"></div>
+
+                <th:block th:if="${converted}" th:with="result=${phonebookCommand.result}">
+                    <div th:unless="${#lists.isEmpty(result.warnings())}" class="alert alert-warning">
+                        <div class="fw-bold" th:text="#{phonebook.warnings}"></div>
+                        <ul class="mb-0 scroll-list">
+                            <li th:each="warning : ${result.warnings()}"
+                                th:text="#{phonebook.warning.row(${#strings.toString(warning.rowNumber())}, #{${warning.msgKey()}(${warning.value()})})}"></li>
+                        </ul>
+                    </div>
+
+                    <th:block th:unless="${#lists.isEmpty(result.contacts())}">
+                        <div class="table-responsive scroll-list mb-3">
+                            <table class="table table-sm align-middle">
+                                <thead>
+                                <tr>
+                                    <th scope="col" th:text="#{phonebook.field.name}"></th>
+                                    <th scope="col" th:text="#{phonebook.numbers}"></th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="contact : ${result.contacts()}">
+                                    <td th:text="${contact.name()}"></td>
+                                    <td>
+                                        <span th:each="phone : ${contact.phoneNumbers()}" class="me-3 text-nowrap">
+                                            <span class="badge text-bg-light border" th:text="#{${phone.type().msgKey}}"></span>
+                                            <span th:text="${phone.number()}"></span>
+                                        </span>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <a th:href="@{/phonebook/download}" class="btn btn-success">
+                            <i class="fas fa-download" aria-hidden="true"></i> <span th:text="#{phonebook.download.button}"></span>
+                        </a>
+                    </th:block>
+                </th:block>
+            </div>
+        </section>
+    </div>
+</div>
+</body>
+<th:block layout:fragment="scripts">
+    <script th:src="@{/js/pages/phonebook.js}"></script>
+</th:block>
+</html>

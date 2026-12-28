@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<phonebooks>
+    <phonebook name="Telefonbuch">
+        <contact>
+            <category/>
+            <person>
+                <realName>AVM Ansage (HD)</realName>
+            </person>
+            <telephony
+                    nid="1">
+                <number prio="1" type="work" quickdial="99" id="0">500@hd-telefonie.avm.de</number>
+            </telephony>
+            <services/>
+            <setup/>
+            <uniqueid>255</uniqueid>
+        </contact>
+        <contact>
+            <category>0</category>
+            <person>
+                <realName>Sonst Was</realName>
+            </person>
+            <telephony
+                    nid="1">
+                <number type="home" prio="1" id="0">024567563</number>
+            </telephony>
+            <services/>
+            <setup/>
+            <mod_time>1452942284</mod_time>
+            <uniqueid>257</uniqueid>
+        </contact>
+        <contact>
+            <category>0</category>
+            <person>
+                <realName>Alf Benrs</realName>
+            </person>
+            <telephony
+                    nid="1">
+                <number type="mobile" prio="1" id="0">0162348978</number>
+            </telephony>
+            <services/>
+            <setup/>
+            <mod_time>1452942476</mod_time>
+            <uniqueid>258</uniqueid>
+        </contact>
+    </phonebook>
+</phonebooks>

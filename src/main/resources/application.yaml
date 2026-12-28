@@ -1,8 +1,32 @@
 spring:
   application:
     name: contacts-converter
-  shell:
-    interactive:
-      enabled: true
-    script:
-      enabled: true
+  messages:
+    basename: msgs/messages
+    # English (messages.properties) for all languages without translation
+    fallback-to-system-locale: false
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+      # otherwise the error page fails for a too large upload as well
+      resolve-lazily: true
+  web:
+    resources:
+      # static resources get a content hash in their url (via Thymeleaf @{...}), so they can be cached long
+      chain:
+        strategy:
+          content:
+            enabled: true
+      cache:
+        cachecontrol:
+          max-age: 365d
+
+server:
+  servlet:
+    session:
+      # no session id in urls
+      tracking-modes: cookie
+  tomcat:
+    # read a too large upload completely, so that the browser can show the error page
+    max-swallow-size: 30MB

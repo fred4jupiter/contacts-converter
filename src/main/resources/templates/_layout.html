@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/web/thymeleaf/layout" th:lang="${#locale.language}">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title layout:title-pattern="$LAYOUT_TITLE - $CONTENT_TITLE">Contacts Converter</title>
+
+    <link rel="stylesheet" th:href="@{/webjars/font-awesome/css/fontawesome.min.css}"/>
+    <link rel="stylesheet" th:href="@{/webjars/font-awesome/css/solid.min.css}"/>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/css/bootstrap.min.css}"/>
+    <link rel="stylesheet" th:href="@{/css/custom.css}"/>
+</head>
+<body>
+<nav th:replace="~{_navigation :: menu}"></nav>
+<main class="container mt-3">
+    <div th:replace="~{fragments/alert :: alert_headline}"></div>
+    <div layout:fragment="content" th:remove="tag">Content Placeholder</div>
+</main>
+<script th:src="@{/webjars/jquery/jquery.min.js}"></script>
+<script th:src="@{/webjars/bootstrap/js/bootstrap.bundle.min.js}"></script>
+<th:block layout:fragment="scripts"></th:block>
+</body>
+</html>

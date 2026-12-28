@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/web/thymeleaf/layout" layout:decorate="~{_layout}">
+<head>
+    <title th:text="#{error.title}"></title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="alert alert-danger" th:text="${status == 413} ? #{error.msg.fileTooLarge} : #{error.msg.unexpectedError}"></div>
+    <p class="text-body-secondary">[[${status}]] [[${error}]]</p>
+    <a th:href="@{/}" class="btn btn-primary" th:text="#{error.back}"></a>
+</div>
+</body>
+</html>

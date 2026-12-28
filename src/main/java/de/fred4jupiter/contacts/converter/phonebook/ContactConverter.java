@@ -1,0 +1,109 @@
+package de.fred4jupiter.contacts.converter.phonebook;
+
+import de.fred4jupiter.contacts.converter.excel.ExcelRow;
+import de.fred4jupiter.contacts.converter.excel.ExcelTable;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.stereotype.Component;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+/**
+ * Converts the rows of an Excel sheet to contacts using the column mapping. Values that cannot be converted are
+ * reported as warnings.
+ */
+@Component
+public class ContactConverter {
+
+    private static final Pattern SEPARATORS = Pattern.compile("[\\s\\p{Z}()/.\\-\u2013]");
+
+    private static final Pattern PHONE_NUMBER = Pattern.compile("\\+?[0-9*#]+");
+
+    /**
+     * @param columnMappings the field of each column (in the order of the columns), null for a column that is not imported
+     * @throws InvalidMappingException if required fields are not mapped or a field is mapped more than once
+     */
+    public ConversionResult convert(ExcelTable table, List<ContactField> columnMappings) {
+        Map<ContactField, Integer> columnIndexes = toColumnIndexes(table, columnMappings);
+
+        List<Contact> contacts = new ArrayList<>();
+        List<ConversionWarning> warnings = new ArrayList<>();
+        for (ExcelRow row : table.rows()) {
+            convertRow(row, columnIndexes, contacts, warnings);
+        }
+        return new ConversionResult(contacts, warnings);
+    }
+
+    private Map<ContactField, Integer> toColumnIndexes(ExcelTable table, List<ContactField> columnMappings) {
+        Map<ContactField, Integer> columnIndexes = new EnumMap<>(ContactField.class);
+        for (int i = 0; i < Math.min(table.columnCount(), columnMappings.size()); i++) {
+            ContactField field = columnMappings.get(i);
+            if (field != null && columnIndexes.put(field, i) != null) {
+                throw new InvalidMappingException("phonebook.msg.duplicateMapping", "Field mapped more than once: " + field);
+            }
+        }
+
+        if (!columnIndexes.containsKey(ContactField.NAME)) {
+            throw new InvalidMappingException("phonebook.msg.nameNotMapped", "No column mapped to the name");
+        }
+        if (Arrays.stream(PhoneType.values()).noneMatch(type -> columnIndexes.containsKey(type.getNumberField()))) {
+            throw new InvalidMappingException("phonebook.msg.numberNotMapped", "No column mapped to a phone number");
+        }
+        return columnIndexes;
+    }
+
+    private void convertRow(ExcelRow row, Map<ContactField, Integer> columnIndexes, List<Contact> contacts, List<ConversionWarning> warnings) {
+        String name = Stream.of(ContactField.NAME, ContactField.FIRST_NAME)
+            .map(field -> valueOf(row, columnIndexes, field))
+            .filter(StringUtils::isNotEmpty)
+            .collect(Collectors.joining(", "));
+
+        List<PhoneNumber> phoneNumbers = new ArrayList<>();
+        for (PhoneType type : PhoneType.values()) {
+            // an area code without a mapped number column is ignored
+            if (!columnIndexes.containsKey(type.getNumberField())) {
+                continue;
+            }
+            String areaCode = valueOf(row, columnIndexes, type.getAreaCodeField());
+            String number = valueOf(row, columnIndexes, type.getNumberField());
+            if (areaCode.isEmpty() && number.isEmpty()) {
+                continue;
+            }
+
+            String phoneNumber = normalize(areaCode + number);
+            if (number.isEmpty() || !PHONE_NUMBER.matcher(phoneNumber).matches()) {
+                warnings.add(new ConversionWarning(row.rowNumber(), "phonebook.warning.invalidNumber", (areaCode + " " + number).trim()));
+            } else {
+                phoneNumbers.add(new PhoneNumber(type, phoneNumber));
+            }
+        }
+
+        if (name.isEmpty()) {
+            warnings.add(new ConversionWarning(row.rowNumber(), "phonebook.warning.noName", ""));
+        } else if (phoneNumbers.isEmpty()) {
+            warnings.add(new ConversionWarning(row.rowNumber(), "phonebook.warning.noNumber", name));
+        } else {
+            contacts.add(new Contact(name, phoneNumbers));
+        }
+    }
+
+    private String valueOf(ExcelRow row, Map<ContactField, Integer> columnIndexes, ContactField field) {
+        Integer index = columnIndexes.get(field);
+        return index == null ? "" : row.values().get(index);
+    }
+
+    private String normalize(String phoneNumber) {
+        String result = phoneNumber;
+        if (result.startsWith("+") || result.startsWith("00")) {
+            // +49 (0) 30 123: the zero is only dialed without the country code
+            result = result.replace("(0)", "");
+        }
+        return SEPARATORS.matcher(result).replaceAll("");
+    }
+}
