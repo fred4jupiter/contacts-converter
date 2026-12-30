@@ -14,7 +14,7 @@ class FritzboxPhonebookWriterTest {
 
     @Test
     void writesFritzboxFormat() {
-        Contact contact = new Contact("Müller & \u0001Söhne",
+        Contact contact = new Contact("Müller & \u0001Söhne", "",
             List.of(new PhoneNumber(PhoneType.HOME, "024567563"), new PhoneNumber(PhoneType.MOBILE, "0162348978")));
 
         String xml = new String(writer.write("Telefonbuch", List.of(contact), Instant.ofEpochSecond(1452942284)), StandardCharsets.UTF_8);
