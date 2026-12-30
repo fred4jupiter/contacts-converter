@@ -5,4 +5,11 @@ Web app that converts contacts from an Excel sheet to a FRITZ!Box or Gigaset pho
 2. Select which columns to import. The columns are preselected based on their headers.
 3. Check the converted contacts and download the XML file for FRITZ!Box or Gigaset.
 
+## Host a phone book
+Upload a FRITZ!Box or Gigaset phone book (XML) at `/hosting` to get a URL (`/hosting/<random id>/phonebook.xml`) from which it can be downloaded.
+The file can be replaced without changing the URL. Anyone who knows the URL can download, replace and delete the file.
+
+The files are stored in `data/hosted`, set `contacts-converter.hosting.directory` to change the directory.
+
+## Start
 Start the app with `./mvnw spring-boot:run` and open http://localhost:8080.
