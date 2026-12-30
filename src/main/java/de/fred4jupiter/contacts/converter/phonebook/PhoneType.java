@@ -1,7 +1,7 @@
 package de.fred4jupiter.contacts.converter.phonebook;
 
 /**
- * The phone number types of a FRITZ!Box phone book.
+ * The phone number types of a contact. The XML value is used in a FRITZ!Box phone book.
  */
 public enum PhoneType {
 

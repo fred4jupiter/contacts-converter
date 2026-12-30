@@ -2,7 +2,6 @@ package de.fred4jupiter.contacts.converter.phonebook;
 
 import de.fred4jupiter.contacts.converter.excel.ExcelRow;
 import de.fred4jupiter.contacts.converter.excel.ExcelTable;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -11,8 +10,6 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 /**
  * Converts the rows of an Excel sheet to contacts using the column mapping. Values that cannot be converted are
@@ -59,11 +56,6 @@ public class ContactConverter {
     }
 
     private void convertRow(ExcelRow row, Map<ContactField, Integer> columnIndexes, List<Contact> contacts, List<ConversionWarning> warnings) {
-        String name = Stream.of(ContactField.NAME, ContactField.FIRST_NAME)
-            .map(field -> valueOf(row, columnIndexes, field))
-            .filter(StringUtils::isNotEmpty)
-            .collect(Collectors.joining(", "));
-
         List<PhoneNumber> phoneNumbers = new ArrayList<>();
         for (PhoneType type : PhoneType.values()) {
             // an area code without a mapped number column is ignored
@@ -84,12 +76,14 @@ public class ContactConverter {
             }
         }
 
-        if (name.isEmpty()) {
+        Contact contact = new Contact(valueOf(row, columnIndexes, ContactField.NAME),
+            valueOf(row, columnIndexes, ContactField.FIRST_NAME), phoneNumbers);
+        if (contact.name().isEmpty()) {
             warnings.add(new ConversionWarning(row.rowNumber(), "phonebook.warning.noName", ""));
         } else if (phoneNumbers.isEmpty()) {
-            warnings.add(new ConversionWarning(row.rowNumber(), "phonebook.warning.noNumber", name));
+            warnings.add(new ConversionWarning(row.rowNumber(), "phonebook.warning.noNumber", contact.name()));
         } else {
-            contacts.add(new Contact(name, phoneNumbers));
+            contacts.add(contact);
         }
     }
 

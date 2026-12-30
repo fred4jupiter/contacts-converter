@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/web/thymeleaf/layout" layout:decorate="~{_layout}">
+<head>
+    <title th:text="#{hosting.title}"></title>
+</head>
+<body>
+<div layout:fragment="content" th:with="hosted=${fileId != null}">
+    <h1 th:text="#{hosting.title}"></h1>
+    <div class="d-flex flex-column gap-3 mb-3">
+
+        <section th:if="${hosted}" class="card">
+            <div class="card-header">
+                <h2 class="h5 mb-0" th:text="#{hosting.url}"></h2>
+            </div>
+            <div class="card-body">
+                <div class="input-group mb-2">
+                    <input type="text" id="downloadUrl" class="form-control" readonly th:value="${downloadUrl}" th:aria-label="#{hosting.url}"/>
+                    <button type="button" id="copyUrl" class="btn btn-primary">
+                        <i class="fas fa-copy" aria-hidden="true"></i> <span th:text="#{hosting.copy.button}"></span>
+                    </button>
+                    <a th:href="${downloadUrl}" class="btn btn-success">
+                        <i class="fas fa-download" aria-hidden="true"></i> <span th:text="#{hosting.download.button}"></span>
+                    </a>
+                </div>
+                <p class="text-body-secondary" th:text="#{hosting.url.hint}"></p>
+                <form th:action="@{/hosting/{id}/delete(id=${fileId})}" method="post">
+                    <button type="submit" class="btn btn-outline-danger">
+                        <i class="fas fa-trash" aria-hidden="true"></i> <span th:text="#{hosting.delete.button}"></span>
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="card-header">
+                <h2 class="h5 mb-0" th:text="${hosted} ? #{hosting.replace} : #{hosting.upload}"></h2>
+            </div>
+            <div class="card-body">
+                <p class="text-body-secondary" th:text="${hosted} ? #{hosting.replace.hint} : #{hosting.upload.hint}"></p>
+                <form th:action="${hosted} ? @{/hosting/{id}(id=${fileId})} : @{/hosting}" method="post" enctype="multipart/form-data">
+                    <div class="input-group">
+                        <input class="form-control" type="file" name="xmlFile" required accept=".xml" th:aria-label="#{hosting.upload}"/>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-upload" aria-hidden="true"></i>
+                            <span th:text="${hosted} ? #{hosting.replace.button} : #{hosting.upload.button}"></span>
+                        </button>
+                    </div>
+                </form>
+                <a th:if="${hosted}" th:href="@{/hosting}" class="d-inline-block mt-2" th:text="#{hosting.another}"></a>
+            </div>
+        </section>
+    </div>
+</div>
+</body>
+<th:block layout:fragment="scripts">
+    <script th:src="@{/js/pages/hosting.js}"></script>
+</th:block>
+</html>

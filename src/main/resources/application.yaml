@@ -22,7 +22,14 @@ spring:
         cachecontrol:
           max-age: 365d
 
+contacts-converter:
+  hosting:
+    # hosted phone book files, relative to the working directory
+    directory: data/hosted
+
 server:
+  # use the public address in the shown download url if the app runs behind a reverse proxy
+  forward-headers-strategy: native
   servlet:
     session:
       # no session id in urls

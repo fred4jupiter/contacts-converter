@@ -35,6 +35,7 @@ class PhonebookControllerTest {
         assertThat(mvc.get().uri("/phonebook").locale(Locale.ENGLISH)).hasStatusOk()
             .bodyText().contains("Upload an Excel file first.", "Convert the contacts first.");
         assertThat(mvc.get().uri("/phonebook/download")).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(mvc.get().uri("/phonebook/download/gigaset")).hasStatus(HttpStatus.NOT_FOUND);
     }
 
     @Test
@@ -45,13 +46,19 @@ class PhonebookControllerTest {
 
         convert("NAME", "", "", "", "HOME_AREA_CODE", "HOME_NUMBER", "MOBILE_AREA_CODE", "MOBILE_NUMBER", "");
         assertThat(mvc.get().uri("/phonebook").session(session).locale(Locale.GERMAN)).hasStatusOk()
-            .bodyText().contains("023456546548", "XML-Datei herunterladen");
+            .bodyText().contains("023456546548", "FRITZ!Box-XML-Datei herunterladen", "Gigaset-XML-Datei herunterladen");
 
         MvcTestResult download = mvc.get().uri("/phonebook/download").session(session).exchange();
         assertThat(download).hasStatusOk().hasContentType("application/xml")
             .hasHeader("Content-Disposition", "attachment; filename=\"phonebook_fritzbox.xml\"");
         assertThat(download).bodyText().contains("<phonebook name=\"Familie\">", "<realName>Feuerstein, Alf</realName>",
             ">023456546548</number>", ">016545678345</number>");
+
+        MvcTestResult gigaset = mvc.get().uri("/phonebook/download/gigaset").session(session).exchange();
+        assertThat(gigaset).hasStatusOk().hasContentType("application/xml")
+            .hasHeader("Content-Disposition", "attachment; filename=\"phonebook_gigaset.xml\"");
+        assertThat(gigaset).bodyText().contains("<!DOCTYPE LocalDirectory>", "surname=\"Feuerstein\" name=\"Alf\"",
+            "home1=\"023456546548\"");
     }
 
     @Test

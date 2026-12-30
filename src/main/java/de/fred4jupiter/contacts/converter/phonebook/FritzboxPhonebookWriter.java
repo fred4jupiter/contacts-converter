@@ -23,16 +23,13 @@ import java.util.List;
 @Component
 public class FritzboxPhonebookWriter {
 
-    // control characters are not allowed in XML 1.0, not even escaped
-    private static final String INVALID_XML_CHARS = "[^\\t\\n\\r\\x{20}-\\x{D7FF}\\x{E000}-\\x{FFFD}\\x{10000}-\\x{10FFFF}]";
-
     public byte[] write(String phonebookName, List<Contact> contacts, Instant modificationTime) {
         try {
             Document document = DocumentBuilderFactory.newDefaultInstance().newDocumentBuilder().newDocument();
             Element phonebooks = document.createElement("phonebooks");
             document.appendChild(phonebooks);
             Element phonebook = appendElement(phonebooks, "phonebook");
-            phonebook.setAttribute("name", clean(phonebookName));
+            phonebook.setAttribute("name", XmlText.clean(phonebookName));
 
             int uniqueId = 1;
             for (Contact contact : contacts) {
@@ -47,7 +44,7 @@ public class FritzboxPhonebookWriter {
     private void appendContact(Element phonebook, Contact contact, int uniqueId, Instant modificationTime) {
         Element element = appendElement(phonebook, "contact");
         appendElement(element, "category").setTextContent("0");
-        appendElement(appendElement(element, "person"), "realName").setTextContent(clean(contact.name()));
+        appendElement(appendElement(element, "person"), "realName").setTextContent(XmlText.clean(contact.name()));
 
         List<PhoneNumber> phoneNumbers = contact.phoneNumbers();
         Element telephony = appendElement(element, "telephony");
@@ -71,10 +68,6 @@ public class FritzboxPhonebookWriter {
         Element element = parent.getOwnerDocument().createElement(name);
         parent.appendChild(element);
         return element;
-    }
-
-    private String clean(String text) {
-        return text.replaceAll(INVALID_XML_CHARS, "");
     }
 
     private byte[] toBytes(Document document) throws TransformerException {

@@ -47,7 +47,7 @@ class ContactConverterTest {
         ConversionResult result = converter.convert(table, List.of(NAME, FIRST_NAME, HOME_AREA_CODE, HOME_NUMBER, MOBILE_NUMBER));
 
         assertThat(result.warnings()).isEmpty();
-        assertThat(result.contacts()).containsExactly(new Contact("Feuerstein, Alf",
+        assertThat(result.contacts()).containsExactly(new Contact("Feuerstein", "Alf",
             List.of(new PhoneNumber(PhoneType.HOME, "023456546548"), new PhoneNumber(PhoneType.MOBILE, "+491651"))));
     }
 
