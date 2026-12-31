@@ -17,6 +17,24 @@
                     <a class="nav-link" th:href="@{/hosting}" th:text="#{navigation.hosting}"></a>
                 </li>
             </ul>
+            <ul class="navbar-nav mb-2 mb-lg-0" th:with="languages=${ {'en': 'English', 'de': 'Deutsch'} }">
+                <li class="nav-item dropdown">
+                    <button type="button" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"
+                            th:title="#{navigation.language}">
+                        <i class="fas fa-globe" aria-hidden="true"></i>
+                        <span class="visually-hidden" th:text="#{navigation.language}"></span>
+                        <span th:text="${languages[#locale.language]}"></span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <!-- stays on the current page, except for the error page: its url may only support POST -->
+                        <li th:each="language : ${languages}" th:with="selected=${language.key == #locale.language}">
+                            <a class="dropdown-item" th:href="${status == null} ? |?lang=${language.key}| : @{/(lang=${language.key})}"
+                               th:lang="${language.key}" th:classappend="${selected} ? 'active'"
+                               th:attr="aria-current=${selected} ? 'true'" th:text="${language.value}"></a>
+                        </li>
+                    </ul>
+                </li>
+            </ul>
         </div>
     </div>
 </nav>

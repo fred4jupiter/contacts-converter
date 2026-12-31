@@ -11,5 +11,8 @@ The file can be replaced without changing the URL. Anyone who knows the URL can 
 
 The files are stored in `data/hosted`, set `contacts-converter.hosting.directory` to change the directory.
 
+## Language
+The app is available in English and German. The language of the browser is used unless another one is selected in the navigation bar.
+
 ## Start
 Start the app with `./mvnw spring-boot:run` and open http://localhost:8080.
