@@ -37,6 +37,15 @@ class VcardWriterTest {
     }
 
     @Test
+    void writesAddressAndEmail() {
+        String vcards = write(new Contact("A", "", List.of(), new Address("Hauptstr. 1; Hof", "12345", "Berlin"), "a@example.com"),
+            new Contact("B", "", List.of(), new Address("", "", "Köln"), ""));
+
+        assertThat(vcards).contains("\r\nEMAIL;TYPE=INTERNET:a@example.com\r\nADR;TYPE=HOME:;;Hauptstr. 1\\; Hof;Berlin;;12345;\r\nEND:VCARD",
+            "\r\nFN:B\r\nADR;TYPE=HOME:;;;Köln;;;\r\nEND:VCARD");
+    }
+
+    @Test
     void escapesSpecialCharactersAndRemovesControlCharacters() {
         String vcards = write(new Contact("Müller; Söhne\\Co\nKG\u0001", "A, B", List.of()));
 

@@ -6,6 +6,9 @@ Web app that converts contacts from an Excel sheet to a FRITZ!Box or Gigaset pho
    A column in the format "last name, first name" can be split into both names.
 3. Check the converted contacts and download the XML file for FRITZ!Box or Gigaset, the vCard file (version 3.0, one file with all contacts) or the CSV file for Google Contacts.
 
+The street, postal code, city and email address are optional. The vCard and Google Contacts files contain all of them, the
+FRITZ!Box file only the email address and the Gigaset file none of them.
+
 ## Host a phone book
 Upload a FRITZ!Box or Gigaset phone book (XML) at `/hosting` to get a URL (`/hosting/<random id>/phonebook.xml`) from which it can be downloaded.
 The file can be replaced without changing the URL. Anyone who knows the URL can download, replace and delete the file.

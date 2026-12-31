@@ -42,6 +42,15 @@ public class VcardWriter {
         for (PhoneNumber phoneNumber : contact.phoneNumbers()) {
             appendLine(out, "TEL;TYPE=" + toVcardType(phoneNumber.type()) + ":" + phoneNumber.number());
         }
+        if (!contact.email().isEmpty()) {
+            appendLine(out, "EMAIL;TYPE=INTERNET:" + escape(PlainText.clean(contact.email())));
+        }
+        Address address = contact.address();
+        if (!address.isEmpty()) {
+            // post office box, extended address, street, city, region, postal code and country
+            appendLine(out, "ADR;TYPE=HOME:;;" + escape(PlainText.clean(address.street())) + ";" + escape(PlainText.clean(address.city()))
+                + ";;" + escape(PlainText.clean(address.postalCode())) + ";");
+        }
         appendLine(out, "END:VCARD");
     }
 

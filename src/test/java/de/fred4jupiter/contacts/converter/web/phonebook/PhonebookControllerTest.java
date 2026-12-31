@@ -46,9 +46,9 @@ class PhonebookControllerTest {
         assertThat(mvc.get().uri("/phonebook").session(session).locale(Locale.ENGLISH)).hasStatusOk()
             .bodyText().contains("phonebook-example.xlsx", "Feuerstein, Alf", "Column F (no header)");
 
-        convert("LAST_AND_FIRST_NAME", "", "", "", "HOME_AREA_CODE", "HOME_NUMBER", "MOBILE_AREA_CODE", "MOBILE_NUMBER", "");
+        convert("LAST_AND_FIRST_NAME", "STREET", "POSTAL_CODE", "CITY", "HOME_AREA_CODE", "HOME_NUMBER", "MOBILE_AREA_CODE", "MOBILE_NUMBER", "");
         assertThat(mvc.get().uri("/phonebook").session(session).locale(Locale.GERMAN)).hasStatusOk()
-            .bodyText().contains("<td>Feuerstein</td>", "<td>Alf</td>", "023456546548", "FRITZ!Box-XML-Datei herunterladen", "Gigaset-XML-Datei herunterladen",
+            .bodyText().contains("<td>Feuerstein</td>", "<td>Alf</td>", "Sonstwostr. 1, ", "023456546548", "FRITZ!Box-XML-Datei herunterladen", "Gigaset-XML-Datei herunterladen",
                 "vCard-Datei herunterladen", "Google-Kontakte-CSV-Datei herunterladen");
 
         MvcTestResult download = mvc.get().uri("/phonebook/download").session(session).exchange();
@@ -72,7 +72,7 @@ class PhonebookControllerTest {
         MvcTestResult google = mvc.get().uri("/phonebook/download/google").session(session).exchange();
         assertThat(google).hasStatusOk().hasContentType("text/csv;charset=UTF-8")
             .hasHeader("Content-Disposition", "attachment; filename=\"contacts_google.csv\"");
-        assertThat(google).bodyText().contains("Alf,Feuerstein,Home,023456546548,Mobile,016545678345,,");
+        assertThat(google).bodyText().contains("Alf,Feuerstein,,,Home,023456546548,Mobile,016545678345,,,Home,Sonstwostr. 1,Berlin,");
     }
 
     @Test

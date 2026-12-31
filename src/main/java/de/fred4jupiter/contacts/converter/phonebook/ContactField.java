@@ -30,7 +30,16 @@ public enum ContactField {
     WORK_AREA_CODE("phonebook.field.workAreaCode", "vorwahlgeschäftlich", "vorwahlarbeit"),
 
     WORK_NUMBER("phonebook.field.workNumber", "geschäftlich", "telefongeschäftlich", "arbeit", "büro", "dienstlich", "firma", "work",
-        "workphone", "businessphone");
+        "workphone", "businessphone"),
+
+    STREET("phonebook.field.street", "straße", "strasse", "straßehausnummer", "strassehausnummer", "straßenr", "strassenr", "street",
+        "streetaddress"),
+
+    POSTAL_CODE("phonebook.field.postalCode", "plz", "postleitzahl", "postalcode", "postcode", "zip", "zipcode"),
+
+    CITY("phonebook.field.city", "ort", "wohnort", "stadt", "city", "town"),
+
+    EMAIL("phonebook.field.email", "email", "emailadresse", "emailaddress", "mail", "mailadresse", "emailprivat");
 
     private final String msgKey;
 

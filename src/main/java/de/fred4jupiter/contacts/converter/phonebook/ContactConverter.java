@@ -23,6 +23,9 @@ public class ContactConverter {
 
     private static final Pattern PHONE_NUMBER = Pattern.compile("\\+?[0-9*#]+");
 
+    // only a rough check to detect wrong columns and multiple addresses
+    private static final Pattern EMAIL = Pattern.compile("[^\\s@,;<>]+@[^\\s@,;<>]+");
+
     /**
      * @param columnMappings the field of each column (in the order of the columns), null for a column that is not imported
      * @throws InvalidMappingException if required fields are not mapped, a field is mapped more than once or the combined name is
@@ -82,7 +85,7 @@ public class ContactConverter {
             }
         }
 
-        Contact contact = toContact(row, columnIndexes, phoneNumbers);
+        Contact contact = toContact(row, columnIndexes, phoneNumbers, warnings);
         if (contact.name().isEmpty()) {
             warnings.add(new ConversionWarning(row.rowNumber(), "phonebook.warning.noName", ""));
         } else if (phoneNumbers.isEmpty()) {
@@ -92,15 +95,25 @@ public class ContactConverter {
         }
     }
 
-    private Contact toContact(ExcelRow row, Map<ContactField, Integer> columnIndexes, List<PhoneNumber> phoneNumbers) {
+    private Contact toContact(ExcelRow row, Map<ContactField, Integer> columnIndexes, List<PhoneNumber> phoneNumbers,
+                              List<ConversionWarning> warnings) {
+        String lastName = valueOf(row, columnIndexes, ContactField.NAME);
+        String firstName = valueOf(row, columnIndexes, ContactField.FIRST_NAME);
         if (columnIndexes.containsKey(ContactField.LAST_AND_FIRST_NAME)) {
             // a value without comma is used as last name
             String fullName = valueOf(row, columnIndexes, ContactField.LAST_AND_FIRST_NAME);
-            return new Contact(StringUtils.substringBefore(fullName, ",").trim(), StringUtils.substringAfter(fullName, ",").trim(),
-                phoneNumbers);
+            lastName = StringUtils.substringBefore(fullName, ",").trim();
+            firstName = StringUtils.substringAfter(fullName, ",").trim();
         }
-        return new Contact(valueOf(row, columnIndexes, ContactField.NAME), valueOf(row, columnIndexes, ContactField.FIRST_NAME),
-            phoneNumbers);
+
+        Address address = new Address(valueOf(row, columnIndexes, ContactField.STREET),
+            valueOf(row, columnIndexes, ContactField.POSTAL_CODE), valueOf(row, columnIndexes, ContactField.CITY));
+        String email = valueOf(row, columnIndexes, ContactField.EMAIL).trim();
+        if (!email.isEmpty() && !EMAIL.matcher(email).matches()) {
+            warnings.add(new ConversionWarning(row.rowNumber(), "phonebook.warning.invalidEmail", email));
+            email = "";
+        }
+        return new Contact(lastName, firstName, phoneNumbers, address, email);
     }
 
     private String valueOf(ExcelRow row, Map<ContactField, Integer> columnIndexes, ContactField field) {

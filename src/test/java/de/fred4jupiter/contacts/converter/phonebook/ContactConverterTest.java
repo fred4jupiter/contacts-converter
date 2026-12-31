@@ -9,6 +9,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import static de.fred4jupiter.contacts.converter.phonebook.ContactField.CITY;
+import static de.fred4jupiter.contacts.converter.phonebook.ContactField.EMAIL;
 import static de.fred4jupiter.contacts.converter.phonebook.ContactField.FIRST_NAME;
 import static de.fred4jupiter.contacts.converter.phonebook.ContactField.HOME_AREA_CODE;
 import static de.fred4jupiter.contacts.converter.phonebook.ContactField.HOME_NUMBER;
@@ -16,6 +18,8 @@ import static de.fred4jupiter.contacts.converter.phonebook.ContactField.LAST_AND
 import static de.fred4jupiter.contacts.converter.phonebook.ContactField.MOBILE_AREA_CODE;
 import static de.fred4jupiter.contacts.converter.phonebook.ContactField.MOBILE_NUMBER;
 import static de.fred4jupiter.contacts.converter.phonebook.ContactField.NAME;
+import static de.fred4jupiter.contacts.converter.phonebook.ContactField.POSTAL_CODE;
+import static de.fred4jupiter.contacts.converter.phonebook.ContactField.STREET;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -31,7 +35,7 @@ class ContactConverterTest {
             List.of("A", "Berlin", "030", "123", "0165", "456", ""));
 
         assertThat(suggester.suggestMapping(table))
-            .containsExactly(LAST_AND_FIRST_NAME, null, HOME_AREA_CODE, HOME_NUMBER, MOBILE_AREA_CODE, MOBILE_NUMBER, null);
+            .containsExactly(LAST_AND_FIRST_NAME, CITY, HOME_AREA_CODE, HOME_NUMBER, MOBILE_AREA_CODE, MOBILE_NUMBER, null);
     }
 
     @Test
@@ -70,6 +74,26 @@ class ContactConverterTest {
 
         assertThat(converter.convert(table, List.of(NAME, HOME_NUMBER)).contacts())
             .containsExactly(new Contact("Company, Inc.", "", List.of(new PhoneNumber(PhoneType.HOME, "1"))));
+    }
+
+    @Test
+    void suggestsAddressAndEmail() {
+        ExcelTable table = table(List.of("Name", "Straße", "PLZ", "Ort", "E-Mail"), List.of("A", "B", "1", "C", "a@b.de"));
+
+        assertThat(suggester.suggestMapping(table)).containsExactly(NAME, STREET, POSTAL_CODE, CITY, EMAIL);
+    }
+
+    @Test
+    void convertsAddressAndEmail() {
+        ExcelTable table = table(List.of("", "", "", "", "", ""),
+            List.of("A", "1", "Hauptstr. 1", "01234", "Berlin", "a@example.com"), List.of("B", "2", "", "", "", "none"));
+
+        ConversionResult result = converter.convert(table, List.of(NAME, HOME_NUMBER, STREET, POSTAL_CODE, CITY, EMAIL));
+
+        assertThat(result.contacts()).containsExactly(
+            new Contact("A", "", List.of(new PhoneNumber(PhoneType.HOME, "1")), new Address("Hauptstr. 1", "01234", "Berlin"), "a@example.com"),
+            new Contact("B", "", List.of(new PhoneNumber(PhoneType.HOME, "2"))));
+        assertThat(result.warnings()).containsExactly(new ConversionWarning(3, "phonebook.warning.invalidEmail", "none"));
     }
 
     @Test
