@@ -7,3 +7,33 @@
     max-height: 25rem;
     overflow-y: auto;
 }
+
+.resizable-table th {
+    position: relative;
+}
+
+.resizable-table.resized {
+    table-layout: fixed;
+}
+
+.resizable-table.resized :is(th, td) {
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    text-overflow: ellipsis;
+}
+
+.resize-handle {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 0.5rem;
+    border-right: 2px solid var(--bs-border-color);
+    cursor: col-resize;
+    touch-action: none;
+    user-select: none;
+}
+
+.resize-handle:is(:hover, :focus-visible, :active) {
+    border-right-color: var(--bs-primary);
+}
