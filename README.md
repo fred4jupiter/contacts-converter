@@ -18,6 +18,8 @@ the object class `inetOrgPerson`, so the schemas `core`, `cosine` and `inetorgpe
 Contacts that already exist on the server are not updated, add `-c` to skip them and continue. Phone numbers with `*` or `#` and
 email addresses with umlauts are omitted, because LDAP does not allow them.
 
+A local OpenLDAP server with web UI that imports the file on startup is available in [extra/open-ldap](extra/open-ldap/README.md).
+
 ## Host a phone book
 Upload a FRITZ!Box or Gigaset phone book (XML) at `/hosting` to get a URL (`/hosting/<random id>/phonebook.xml`) from which it can be downloaded.
 The file can be replaced without changing the URL. Anyone who knows the URL can download, replace and delete the file.

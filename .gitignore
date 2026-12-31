@@ -34,3 +34,6 @@ build/
 
 ### Hosted phone books ###
 /data/
+
+### Contacts imported into the local OpenLDAP server ###
+/extra/open-ldap/ldif/*.ldif
