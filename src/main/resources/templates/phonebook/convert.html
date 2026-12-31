@@ -87,7 +87,7 @@
             </div>
         </section>
 
-        <!-- step 3: check the converted contacts and download the XML file, requires step 2 -->
+        <!-- step 3: check the converted contacts and download the file, requires step 2 -->
         <section class="card">
             <div class="card-header d-flex align-items-center gap-2">
                 <span class="badge rounded-pill" th:classappend="${converted} ? 'text-bg-primary' : 'text-bg-secondary'">3</span>
@@ -133,6 +133,9 @@
                         </a>
                         <a th:href="@{/phonebook/download/gigaset}" class="btn btn-success">
                             <i class="fas fa-download" aria-hidden="true"></i> <span th:text="#{phonebook.download.gigaset.button}"></span>
+                        </a>
+                        <a th:href="@{/phonebook/download/vcard}" class="btn btn-success">
+                            <i class="fas fa-download" aria-hidden="true"></i> <span th:text="#{phonebook.download.vcard.button}"></span>
                         </a>
                     </th:block>
                 </th:block>

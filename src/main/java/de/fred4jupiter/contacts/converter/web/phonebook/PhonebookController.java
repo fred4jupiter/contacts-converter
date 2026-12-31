@@ -10,6 +10,7 @@ import de.fred4jupiter.contacts.converter.phonebook.ConversionResult;
 import de.fred4jupiter.contacts.converter.phonebook.FritzboxPhonebookWriter;
 import de.fred4jupiter.contacts.converter.phonebook.GigasetPhonebookWriter;
 import de.fred4jupiter.contacts.converter.phonebook.InvalidMappingException;
+import de.fred4jupiter.contacts.converter.phonebook.VcardWriter;
 import de.fred4jupiter.contacts.converter.web.WebMessageUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
@@ -33,11 +34,12 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 
 /**
- * Converts an Excel sheet to a FRITZ!Box or Gigaset phone book in three steps: upload the file, map the columns to the contact
- * fields and download the XML file.
+ * Converts an Excel sheet to a FRITZ!Box or Gigaset phone book or to vCards in three steps: upload the file, map the columns to
+ * the contact fields and download the converted file.
  */
 @Controller
 @RequestMapping("/phonebook")
@@ -49,6 +51,10 @@ public class PhonebookController {
     static final String DOWNLOAD_FILE_NAME = "phonebook_fritzbox.xml";
 
     static final String GIGASET_DOWNLOAD_FILE_NAME = "phonebook_gigaset.xml";
+
+    static final String VCARD_DOWNLOAD_FILE_NAME = "contacts.vcf";
+
+    private static final MediaType VCARD_MEDIA_TYPE = new MediaType("text", "vcard", StandardCharsets.UTF_8);
 
     private static final Logger LOG = LoggerFactory.getLogger(PhonebookController.class);
 
@@ -68,16 +74,19 @@ public class PhonebookController {
 
     private final GigasetPhonebookWriter gigasetPhonebookWriter;
 
+    private final VcardWriter vcardWriter;
+
     private final WebMessageUtil webMessageUtil;
 
     public PhonebookController(ExcelReader excelReader, ColumnMappingSuggester columnMappingSuggester, ContactConverter contactConverter,
                                FritzboxPhonebookWriter phonebookWriter, GigasetPhonebookWriter gigasetPhonebookWriter,
-                               WebMessageUtil webMessageUtil) {
+                               VcardWriter vcardWriter, WebMessageUtil webMessageUtil) {
         this.excelReader = excelReader;
         this.columnMappingSuggester = columnMappingSuggester;
         this.contactConverter = contactConverter;
         this.phonebookWriter = phonebookWriter;
         this.gigasetPhonebookWriter = gigasetPhonebookWriter;
+        this.vcardWriter = vcardWriter;
         this.webMessageUtil = webMessageUtil;
     }
 
@@ -155,7 +164,7 @@ public class PhonebookController {
         }
 
         byte[] xml = phonebookWriter.write(command.getPhonebookName(), command.getResult().contacts(), Instant.now());
-        return xmlDownload(xml, DOWNLOAD_FILE_NAME);
+        return fileDownload(xml, MediaType.APPLICATION_XML, DOWNLOAD_FILE_NAME);
     }
 
     @GetMapping("/download/gigaset")
@@ -164,18 +173,28 @@ public class PhonebookController {
             return ResponseEntity.notFound().build();
         }
 
-        return xmlDownload(gigasetPhonebookWriter.write(command.getResult().contacts()), GIGASET_DOWNLOAD_FILE_NAME);
+        byte[] xml = gigasetPhonebookWriter.write(command.getResult().contacts());
+        return fileDownload(xml, MediaType.APPLICATION_XML, GIGASET_DOWNLOAD_FILE_NAME);
+    }
+
+    @GetMapping("/download/vcard")
+    public ResponseEntity<byte[]> downloadVcard(@ModelAttribute(value = COMMAND_NAME, binding = false) PhonebookCommand command) {
+        if (!hasContacts(command)) {
+            return ResponseEntity.notFound().build();
+        }
+
+        return fileDownload(vcardWriter.write(command.getResult().contacts()), VCARD_MEDIA_TYPE, VCARD_DOWNLOAD_FILE_NAME);
     }
 
     private boolean hasContacts(PhonebookCommand command) {
         return command.isConverted() && !command.getResult().contacts().isEmpty();
     }
 
-    private ResponseEntity<byte[]> xmlDownload(byte[] xml, String fileName) {
+    private ResponseEntity<byte[]> fileDownload(byte[] content, MediaType contentType, String fileName) {
         return ResponseEntity.ok()
-            .contentType(MediaType.APPLICATION_XML)
+            .contentType(contentType)
             .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(fileName).build().toString())
-            .body(xml);
+            .body(content);
     }
 
     @GetMapping("/reset")
