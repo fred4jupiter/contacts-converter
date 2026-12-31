@@ -104,6 +104,7 @@
                 <div th:unless="${converted}" class="text-body-secondary" th:text="#{phonebook.step.download.locked}"></div>
 
                 <th:block th:if="${converted}" th:with="result=${phonebookCommand.result}">
+                    <p class="fw-bold" th:text="#{phonebook.contacts.count(${#lists.size(result.contacts())}, ${phonebookCommand.table.rowCount()})}"></p>
                     <div th:unless="${#lists.isEmpty(result.warnings())}" class="alert alert-warning">
                         <div class="fw-bold" th:text="#{phonebook.warnings}"></div>
                         <ul class="mb-0 scroll-list">
