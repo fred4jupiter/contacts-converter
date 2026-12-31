@@ -18,7 +18,7 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * Writes contacts in the XML format of a FRITZ!Box phone book.
+ * Writes contacts in the XML format of a FRITZ!Box phone book. The format has no postal address.
  */
 @Component
 public class FritzboxPhonebookWriter {
@@ -58,7 +58,14 @@ public class FritzboxPhonebookWriter {
             number.setTextContent(phoneNumbers.get(id).number());
         }
 
-        appendElement(element, "services");
+        Element services = appendElement(element, "services");
+        if (!contact.email().isEmpty()) {
+            services.setAttribute("nid", "1");
+            Element email = appendElement(services, "email");
+            email.setAttribute("classifier", "private");
+            email.setAttribute("id", "0");
+            email.setTextContent(XmlText.clean(contact.email()));
+        }
         appendElement(element, "setup");
         appendElement(element, "mod_time").setTextContent(String.valueOf(modificationTime.getEpochSecond()));
         appendElement(element, "uniqueid").setTextContent(String.valueOf(uniqueId));

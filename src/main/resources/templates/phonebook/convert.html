@@ -78,6 +78,12 @@
                             <label for="phonebookName" class="form-label" th:text="#{phonebook.name}"></label>
                             <input type="text" id="phonebookName" class="form-control" th:field="*{phonebookName}" maxlength="50" autocomplete="off"/>
                         </div>
+                        <div class="col-12 col-md-6 col-lg-4">
+                            <label for="ldapBaseDn" class="form-label" th:text="#{phonebook.ldapBaseDn}"></label>
+                            <input type="text" id="ldapBaseDn" class="form-control" th:field="*{ldapBaseDn}" maxlength="255" autocomplete="off"
+                                   aria-describedby="ldapBaseDnHint"/>
+                            <div id="ldapBaseDnHint" class="form-text" th:text="#{phonebook.ldapBaseDn.hint}"></div>
+                        </div>
                     </div>
 
                     <button type="submit" class="btn btn-primary">
@@ -87,7 +93,7 @@
             </div>
         </section>
 
-        <!-- step 3: check the converted contacts and download the XML file, requires step 2 -->
+        <!-- step 3: check the converted contacts and download the file, requires step 2 -->
         <section class="card">
             <div class="card-header d-flex align-items-center gap-2">
                 <span class="badge rounded-pill" th:classappend="${converted} ? 'text-bg-primary' : 'text-bg-secondary'">3</span>
@@ -98,6 +104,7 @@
                 <div th:unless="${converted}" class="text-body-secondary" th:text="#{phonebook.step.download.locked}"></div>
 
                 <th:block th:if="${converted}" th:with="result=${phonebookCommand.result}">
+                    <p class="fw-bold" th:text="#{phonebook.contacts.count(${#lists.size(result.contacts())}, ${phonebookCommand.table.rowCount()})}"></p>
                     <div th:unless="${#lists.isEmpty(result.warnings())}" class="alert alert-warning">
                         <div class="fw-bold" th:text="#{phonebook.warnings}"></div>
                         <ul class="mb-0 scroll-list">
@@ -108,32 +115,57 @@
 
                     <th:block th:unless="${#lists.isEmpty(result.contacts())}">
                         <div class="table-responsive scroll-list mb-3">
-                            <table class="table table-sm align-middle">
+                            <table id="contacts" class="table table-sm align-middle resizable-table" th:data-resize-hint="#{phonebook.table.resizeHint}">
                                 <thead>
                                 <tr>
                                     <th scope="col" th:text="#{phonebook.field.name}"></th>
+                                    <th scope="col" th:text="#{phonebook.field.firstName}"></th>
                                     <th scope="col" th:text="#{phonebook.numbers}"></th>
+                                    <th scope="col" th:text="#{phonebook.field.street}"></th>
+                                    <th scope="col" th:text="#{phonebook.field.postalCode}"></th>
+                                    <th scope="col" th:text="#{phonebook.field.city}"></th>
+                                    <th scope="col" th:text="#{phonebook.field.email}"></th>
                                 </tr>
                                 </thead>
                                 <tbody>
                                 <tr th:each="contact : ${result.contacts()}">
-                                    <td th:text="${contact.name()}"></td>
+                                    <td th:text="${contact.lastName()}"></td>
+                                    <td th:text="${contact.firstName()}"></td>
                                     <td>
                                         <span th:each="phone : ${contact.phoneNumbers()}" class="me-3 text-nowrap">
                                             <span class="badge text-bg-light border" th:text="#{${phone.type().msgKey}}"></span>
                                             <span th:text="${phone.number()}"></span>
                                         </span>
                                     </td>
+                                    <td th:text="${contact.address().street()}"></td>
+                                    <td th:text="${contact.address().postalCode()}"></td>
+                                    <td th:text="${contact.address().city()}"></td>
+                                    <td th:text="${contact.email()}"></td>
                                 </tr>
                                 </tbody>
                             </table>
                         </div>
-                        <a th:href="@{/phonebook/download}" class="btn btn-success">
-                            <i class="fas fa-download" aria-hidden="true"></i> <span th:text="#{phonebook.download.button}"></span>
-                        </a>
-                        <a th:href="@{/phonebook/download/gigaset}" class="btn btn-success">
-                            <i class="fas fa-download" aria-hidden="true"></i> <span th:text="#{phonebook.download.gigaset.button}"></span>
-                        </a>
+                        <p class="small text-body-secondary" th:text="#{phonebook.step.download.hint}"></p>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a th:href="@{/phonebook/download}" class="btn btn-success">
+                                <i class="fas fa-download" aria-hidden="true"></i> <span th:text="#{phonebook.download.button}"></span>
+                            </a>
+                            <a th:href="@{/phonebook/download/gigaset}" class="btn btn-success">
+                                <i class="fas fa-download" aria-hidden="true"></i> <span th:text="#{phonebook.download.gigaset.button}"></span>
+                            </a>
+                            <a th:href="@{/phonebook/download/vcard}" class="btn btn-success">
+                                <i class="fas fa-download" aria-hidden="true"></i> <span th:text="#{phonebook.download.vcard.button}"></span>
+                            </a>
+                            <a th:href="@{/phonebook/download/google}" class="btn btn-success">
+                                <i class="fas fa-download" aria-hidden="true"></i> <span th:text="#{phonebook.download.google.button}"></span>
+                            </a>
+                            <a th:href="@{/phonebook/download/ldif}" class="btn btn-success">
+                                <i class="fas fa-download" aria-hidden="true"></i> <span th:text="#{phonebook.download.ldif.button}"></span>
+                            </a>
+                            <a th:href="@{/phonebook/download/openldap}" class="btn btn-success">
+                                <i class="fas fa-download" aria-hidden="true"></i> <span th:text="#{phonebook.download.openldap.button}"></span>
+                            </a>
+                        </div>
                     </th:block>
                 </th:block>
             </div>
@@ -142,6 +174,7 @@
 </div>
 </body>
 <th:block layout:fragment="scripts">
+    <script th:src="@{/js/resizable-table.js}"></script>
     <script th:src="@{/js/pages/phonebook.js}"></script>
 </th:block>
 </html>

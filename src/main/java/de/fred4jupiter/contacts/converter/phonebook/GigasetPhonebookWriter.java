@@ -42,17 +42,9 @@ public class GigasetPhonebookWriter {
     }
 
     private void writeEntry(XMLStreamWriter writer, Contact contact) throws XMLStreamException {
-        String surname = contact.lastName();
-        String firstName = contact.firstName();
-        if (firstName.isEmpty()) {
-            // a single name column may contain "last name, first name"
-            firstName = StringUtils.substringAfter(surname, ",");
-            surname = StringUtils.substringBefore(surname, ",");
-        }
-
         writer.writeEmptyElement("entry");
-        writeName(writer, "surname", surname);
-        writeName(writer, "name", firstName);
+        writeName(writer, "surname", contact.lastName());
+        writeName(writer, "name", contact.firstName());
         writeNumbers(writer, "office", contact, PhoneType.WORK);
         writeNumbers(writer, "mobile", contact, PhoneType.MOBILE);
         writeNumbers(writer, "home", contact, PhoneType.HOME);

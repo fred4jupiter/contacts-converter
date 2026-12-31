@@ -7,7 +7,13 @@ import java.util.List;
  */
 public enum ContactField {
 
-    NAME("phonebook.field.name", "namevorname", "name", "nachname", "familienname", "lastname", "surname", "fullname", "kontakt"),
+    NAME("phonebook.field.name", "name", "nachname", "familienname", "lastname", "surname", "fullname", "kontakt"),
+
+    /**
+     * Both names in one column in the format "last name, first name", used instead of the two separate fields.
+     */
+    LAST_AND_FIRST_NAME("phonebook.field.lastAndFirstName", "namevorname", "nachnamevorname", "familiennamevorname", "lastnamefirstname",
+        "surnamefirstname"),
 
     FIRST_NAME("phonebook.field.firstName", "vorname", "firstname", "givenname"),
 
@@ -24,7 +30,16 @@ public enum ContactField {
     WORK_AREA_CODE("phonebook.field.workAreaCode", "vorwahlgeschäftlich", "vorwahlarbeit"),
 
     WORK_NUMBER("phonebook.field.workNumber", "geschäftlich", "telefongeschäftlich", "arbeit", "büro", "dienstlich", "firma", "work",
-        "workphone", "businessphone");
+        "workphone", "businessphone"),
+
+    STREET("phonebook.field.street", "straße", "strasse", "straßehausnummer", "strassehausnummer", "straßenr", "strassenr", "street",
+        "streetaddress"),
+
+    POSTAL_CODE("phonebook.field.postalCode", "plz", "postleitzahl", "postalcode", "postcode", "zip", "zipcode"),
+
+    CITY("phonebook.field.city", "ort", "wohnort", "stadt", "city", "town"),
+
+    EMAIL("phonebook.field.email", "email", "emailadresse", "emailaddress", "mail", "mailadresse", "emailprivat");
 
     private final String msgKey;
 

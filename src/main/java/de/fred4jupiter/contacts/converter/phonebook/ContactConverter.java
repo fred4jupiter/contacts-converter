@@ -2,6 +2,7 @@ package de.fred4jupiter.contacts.converter.phonebook;
 
 import de.fred4jupiter.contacts.converter.excel.ExcelRow;
 import de.fred4jupiter.contacts.converter.excel.ExcelTable;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -22,9 +23,13 @@ public class ContactConverter {
 
     private static final Pattern PHONE_NUMBER = Pattern.compile("\\+?[0-9*#]+");
 
+    // only a rough check to detect wrong columns and multiple addresses
+    private static final Pattern EMAIL = Pattern.compile("[^\\s@,;<>]+@[^\\s@,;<>]+");
+
     /**
      * @param columnMappings the field of each column (in the order of the columns), null for a column that is not imported
-     * @throws InvalidMappingException if required fields are not mapped or a field is mapped more than once
+     * @throws InvalidMappingException if required fields are not mapped, a field is mapped more than once or the combined name is
+     *                                 used together with a separate name
      */
     public ConversionResult convert(ExcelTable table, List<ContactField> columnMappings) {
         Map<ContactField, Integer> columnIndexes = toColumnIndexes(table, columnMappings);
@@ -46,7 +51,11 @@ public class ContactConverter {
             }
         }
 
-        if (!columnIndexes.containsKey(ContactField.NAME)) {
+        boolean combinedName = columnIndexes.containsKey(ContactField.LAST_AND_FIRST_NAME);
+        if (combinedName && (columnIndexes.containsKey(ContactField.NAME) || columnIndexes.containsKey(ContactField.FIRST_NAME))) {
+            throw new InvalidMappingException("phonebook.msg.ambiguousName", "Combined name mapped together with a separate name");
+        }
+        if (!combinedName && !columnIndexes.containsKey(ContactField.NAME)) {
             throw new InvalidMappingException("phonebook.msg.nameNotMapped", "No column mapped to the name");
         }
         if (Arrays.stream(PhoneType.values()).noneMatch(type -> columnIndexes.containsKey(type.getNumberField()))) {
@@ -76,8 +85,7 @@ public class ContactConverter {
             }
         }
 
-        Contact contact = new Contact(valueOf(row, columnIndexes, ContactField.NAME),
-            valueOf(row, columnIndexes, ContactField.FIRST_NAME), phoneNumbers);
+        Contact contact = toContact(row, columnIndexes, phoneNumbers, warnings);
         if (contact.name().isEmpty()) {
             warnings.add(new ConversionWarning(row.rowNumber(), "phonebook.warning.noName", ""));
         } else if (phoneNumbers.isEmpty()) {
@@ -85,6 +93,27 @@ public class ContactConverter {
         } else {
             contacts.add(contact);
         }
+    }
+
+    private Contact toContact(ExcelRow row, Map<ContactField, Integer> columnIndexes, List<PhoneNumber> phoneNumbers,
+                              List<ConversionWarning> warnings) {
+        String lastName = valueOf(row, columnIndexes, ContactField.NAME);
+        String firstName = valueOf(row, columnIndexes, ContactField.FIRST_NAME);
+        if (columnIndexes.containsKey(ContactField.LAST_AND_FIRST_NAME)) {
+            // a value without comma is used as last name
+            String fullName = valueOf(row, columnIndexes, ContactField.LAST_AND_FIRST_NAME);
+            lastName = StringUtils.substringBefore(fullName, ",").trim();
+            firstName = StringUtils.substringAfter(fullName, ",").trim();
+        }
+
+        Address address = new Address(valueOf(row, columnIndexes, ContactField.STREET),
+            valueOf(row, columnIndexes, ContactField.POSTAL_CODE), valueOf(row, columnIndexes, ContactField.CITY));
+        String email = valueOf(row, columnIndexes, ContactField.EMAIL).trim();
+        if (!email.isEmpty() && !EMAIL.matcher(email).matches()) {
+            warnings.add(new ConversionWarning(row.rowNumber(), "phonebook.warning.invalidEmail", email));
+            email = "";
+        }
+        return new Contact(lastName, firstName, phoneNumbers, address, email);
     }
 
     private String valueOf(ExcelRow row, Map<ContactField, Integer> columnIndexes, ContactField field) {

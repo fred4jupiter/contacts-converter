@@ -1,0 +1,64 @@
+# OpenLDAP server with web UI for local use, see README.md
+name: contacts-openldap
+
+services:
+  openldap:
+    image: osixia/openldap:2.6.15
+    hostname: openldap
+    restart: unless-stopped
+    environment:
+      # only used on the first start, when the volumes are empty
+      OPENLDAP_BOOTSTRAP_ORGANIZATION: ${LDAP_ORGANIZATION:-Contacts}
+      OPENLDAP_BOOTSTRAP_SUFFIX: ${LDAP_SUFFIX:-dc=example,dc=com}
+      # OpenLDAP accepts a plain text password here as well
+      OPENLDAP_BOOTSTRAP_DATA_ROOT_PASSWORD_HASHED: ${LDAP_ADMIN_PASSWORD:-admin}
+    ports:
+      - "127.0.0.1:${LDAP_PORT:-389}:3890"
+    volumes:
+      - openldap-conf:/etc/openldap/slapd.d
+      - openldap-data:/var/lib/openldap/openldap-data
+    healthcheck:
+      test: ["CMD", "ldapwhoami", "-x", "-H", "ldap://localhost:3890"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  # adds the contacts of all files in ./ldif on every start and stops afterwards
+  ldif-import:
+    image: osixia/openldap:2.6.15
+    depends_on:
+      openldap:
+        condition: service_healthy
+    entrypoint: ["sh", "/import.sh"]
+    environment:
+      LDAP_URL: ldap://openldap:3890
+      LDAP_SUFFIX: ${LDAP_SUFFIX:-dc=example,dc=com}
+      LDAP_ADMIN_PASSWORD: ${LDAP_ADMIN_PASSWORD:-admin}
+    volumes:
+      - ./import.sh:/import.sh:ro
+      - ./ldif:/ldif:ro
+
+  phpldapadmin:
+    image: phpldapadmin/phpldapadmin:2.3.13
+    restart: unless-stopped
+    depends_on:
+      openldap:
+        condition: service_healthy
+    environment:
+      LDAP_NAME: Contacts
+      LDAP_HOST: openldap
+      LDAP_PORT: 3890
+      LDAP_BASE_DN: ${LDAP_SUFFIX:-dc=example,dc=com}
+      LDAP_USERNAME: cn=admin,${LDAP_SUFFIX:-dc=example,dc=com}
+      LDAP_PASSWORD: ${LDAP_ADMIN_PASSWORD:-admin}
+      # log in with the DN, because the admin has no user id. The entry of the admin is created by import.sh
+      LDAP_LOGIN_ATTR: dn
+      LDAP_LOGIN_ATTR_DESC: DN
+      LDAP_LOGIN_OBJECTCLASS: organizationalRole
+      LDAP_ALERT_ROOTDN: "false"
+    ports:
+      - "127.0.0.1:${LDAP_UI_PORT:-8081}:8080"
+
+volumes:
+  openldap-conf:
+  openldap-data:
