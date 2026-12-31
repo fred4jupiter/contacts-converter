@@ -12,6 +12,7 @@ import de.fred4jupiter.contacts.converter.phonebook.GigasetPhonebookWriter;
 import de.fred4jupiter.contacts.converter.phonebook.GoogleContactsWriter;
 import de.fred4jupiter.contacts.converter.phonebook.InvalidMappingException;
 import de.fred4jupiter.contacts.converter.phonebook.LdifWriter;
+import de.fred4jupiter.contacts.converter.phonebook.OpenLdapWriter;
 import de.fred4jupiter.contacts.converter.phonebook.VcardWriter;
 import de.fred4jupiter.contacts.converter.web.WebMessageUtil;
 import org.apache.commons.lang3.StringUtils;
@@ -60,6 +61,8 @@ public class PhonebookController {
 
     static final String LDIF_DOWNLOAD_FILE_NAME = "contacts.ldif";
 
+    static final String OPENLDAP_DOWNLOAD_FILE_NAME = "contacts_openldap.ldif";
+
     private static final MediaType VCARD_MEDIA_TYPE = new MediaType("text", "vcard", StandardCharsets.UTF_8);
 
     private static final MediaType CSV_MEDIA_TYPE = new MediaType("text", "csv", StandardCharsets.UTF_8);
@@ -90,12 +93,14 @@ public class PhonebookController {
 
     private final LdifWriter ldifWriter;
 
+    private final OpenLdapWriter openLdapWriter;
+
     private final WebMessageUtil webMessageUtil;
 
     public PhonebookController(ExcelReader excelReader, ColumnMappingSuggester columnMappingSuggester, ContactConverter contactConverter,
                                FritzboxPhonebookWriter phonebookWriter, GigasetPhonebookWriter gigasetPhonebookWriter,
                                VcardWriter vcardWriter, GoogleContactsWriter googleContactsWriter, LdifWriter ldifWriter,
-                               WebMessageUtil webMessageUtil) {
+                               OpenLdapWriter openLdapWriter, WebMessageUtil webMessageUtil) {
         this.excelReader = excelReader;
         this.columnMappingSuggester = columnMappingSuggester;
         this.contactConverter = contactConverter;
@@ -104,15 +109,16 @@ public class PhonebookController {
         this.vcardWriter = vcardWriter;
         this.googleContactsWriter = googleContactsWriter;
         this.ldifWriter = ldifWriter;
+        this.openLdapWriter = openLdapWriter;
         this.webMessageUtil = webMessageUtil;
     }
 
     /**
-     * Only the column mapping and the phone book name can be changed by the user, the uploaded sheet is kept in the session.
+     * Only the column mapping, the phone book name and the LDAP base DN can be changed by the user, the uploaded sheet is kept in the session.
      */
     @InitBinder(COMMAND_NAME)
     public void initBinder(WebDataBinder binder) {
-        binder.setAllowedFields("columnMappings*", "phonebookName");
+        binder.setAllowedFields("columnMappings*", "phonebookName", "ldapBaseDn");
     }
 
     @ModelAttribute(COMMAND_NAME)
@@ -160,6 +166,11 @@ public class PhonebookController {
 
         command.setResult(null);
         command.setPhonebookName(StringUtils.defaultIfBlank(command.getPhonebookName(), PhonebookCommand.DEFAULT_PHONEBOOK_NAME).trim());
+        command.setLdapBaseDn(StringUtils.defaultIfBlank(command.getLdapBaseDn(), PhonebookCommand.DEFAULT_LDAP_BASE_DN).trim());
+        if (!OpenLdapWriter.isValidBaseDn(command.getLdapBaseDn())) {
+            webMessageUtil.addErrorMsg(redirect, "phonebook.msg.invalidLdapBaseDn");
+            return REDIRECT_TO_PAGE;
+        }
         try {
             ConversionResult result = contactConverter.convert(command.getTable(), command.getColumnMappings());
             command.setResult(result);
@@ -219,6 +230,16 @@ public class PhonebookController {
         }
 
         return fileDownload(ldifWriter.write(command.getResult().contacts()), LDIF_MEDIA_TYPE, LDIF_DOWNLOAD_FILE_NAME);
+    }
+
+    @GetMapping("/download/openldap")
+    public ResponseEntity<byte[]> downloadOpenLdap(@ModelAttribute(value = COMMAND_NAME, binding = false) PhonebookCommand command) {
+        if (!hasContacts(command)) {
+            return ResponseEntity.notFound().build();
+        }
+
+        byte[] ldif = openLdapWriter.write(command.getResult().contacts(), command.getLdapBaseDn());
+        return fileDownload(ldif, LDIF_MEDIA_TYPE, OPENLDAP_DOWNLOAD_FILE_NAME);
     }
 
     private boolean hasContacts(PhonebookCommand command) {

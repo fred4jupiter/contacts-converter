@@ -19,6 +19,8 @@ public class PhonebookCommand implements Serializable {
 
     static final String DEFAULT_PHONEBOOK_NAME = "Telefonbuch";
 
+    static final String DEFAULT_LDAP_BASE_DN = "ou=contacts,dc=example,dc=com";
+
     private String fileName;
 
     private ExcelTable table;
@@ -27,6 +29,9 @@ public class PhonebookCommand implements Serializable {
     private List<ContactField> columnMappings = new ArrayList<>();
 
     private String phonebookName = DEFAULT_PHONEBOOK_NAME;
+
+    // the entry of the OpenLDAP server the contacts are added to
+    private String ldapBaseDn = DEFAULT_LDAP_BASE_DN;
 
     private ConversionResult result;
 
@@ -70,6 +75,14 @@ public class PhonebookCommand implements Serializable {
 
     public void setPhonebookName(String phonebookName) {
         this.phonebookName = phonebookName;
+    }
+
+    public String getLdapBaseDn() {
+        return ldapBaseDn;
+    }
+
+    public void setLdapBaseDn(String ldapBaseDn) {
+        this.ldapBaseDn = ldapBaseDn;
     }
 
     public ConversionResult getResult() {

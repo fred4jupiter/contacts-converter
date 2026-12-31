@@ -39,6 +39,7 @@ class PhonebookControllerTest {
         assertThat(mvc.get().uri("/phonebook/download/vcard")).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(mvc.get().uri("/phonebook/download/google")).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(mvc.get().uri("/phonebook/download/ldif")).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(mvc.get().uri("/phonebook/download/openldap")).hasStatus(HttpStatus.NOT_FOUND);
     }
 
     @Test
@@ -79,6 +80,21 @@ class PhonebookControllerTest {
         assertThat(ldif).hasStatusOk().hasContentType("text/x-ldif;charset=UTF-8")
             .hasHeader("Content-Disposition", "attachment; filename=\"contacts.ldif\"");
         assertThat(ldif).bodyText().contains("dn: cn=Alf Feuerstein", "homePhone: 023456546548", "mozillaHomeStreet: Sonstwostr. 1");
+
+        MvcTestResult openLdap = mvc.get().uri("/phonebook/download/openldap").session(session).exchange();
+        assertThat(openLdap).hasStatusOk().hasContentType("text/x-ldif;charset=UTF-8")
+            .hasHeader("Content-Disposition", "attachment; filename=\"contacts_openldap.ldif\"");
+        assertThat(openLdap).bodyText().contains("dn: cn=Alf Feuerstein,ou=people,dc=test", "street: Sonstwostr. 1");
+    }
+
+    @Test
+    void invalidLdapBaseDnIsRejected() throws IOException {
+        uploadExample();
+
+        assertThat(mvc.post().uri("/phonebook/convert").session(session).param("ldapBaseDn", "people")
+            .param("columnMappings[0]", "NAME").param("columnMappings[5]", "HOME_NUMBER")).hasStatus3xxRedirection();
+
+        assertThat(mvc.get().uri("/phonebook/download/openldap").session(session)).hasStatus(HttpStatus.NOT_FOUND);
     }
 
     @Test
@@ -106,7 +122,8 @@ class PhonebookControllerTest {
     }
 
     private void convert(String... mappings) {
-        var request = mvc.post().uri("/phonebook/convert").session(session).param("phonebookName", "Familie");
+        var request = mvc.post().uri("/phonebook/convert").session(session).param("phonebookName", "Familie")
+            .param("ldapBaseDn", "ou=people,dc=test");
         for (int i = 0; i < mappings.length; i++) {
             request.param("columnMappings[" + i + "]", mappings[i]);
         }
