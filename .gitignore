@@ -37,3 +37,6 @@ build/
 
 ### Contacts imported into the local OpenLDAP server ###
 /extra/open-ldap/ldif/*.ldif
+
+### Contacts imported into the local CardDAV server ###
+/extra/carddav/vcards/*.vcf

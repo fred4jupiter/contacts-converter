@@ -20,6 +20,9 @@ email addresses with umlauts are omitted, because LDAP does not allow them.
 
 A local OpenLDAP server with web UI that imports the file on startup is available in [extra/open-ldap](extra/open-ldap/README.md).
 
+## Import into a CardDAV server
+A local CardDAV server with web UI that imports the vCard file on startup is available in [extra/carddav](extra/carddav/README.md).
+
 ## Host a phone book
 Upload a FRITZ!Box or Gigaset phone book (XML) at `/hosting` to get a URL (`/hosting/<random id>/phonebook.xml`) from which it can be downloaded.
 The file can be replaced without changing the URL. Anyone who knows the URL can download, replace and delete the file.
