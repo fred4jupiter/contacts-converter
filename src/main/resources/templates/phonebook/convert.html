@@ -121,7 +121,9 @@
                                     <th scope="col" th:text="#{phonebook.field.name}"></th>
                                     <th scope="col" th:text="#{phonebook.field.firstName}"></th>
                                     <th scope="col" th:text="#{phonebook.numbers}"></th>
-                                    <th scope="col" th:text="#{phonebook.address}"></th>
+                                    <th scope="col" th:text="#{phonebook.field.street}"></th>
+                                    <th scope="col" th:text="#{phonebook.field.postalCode}"></th>
+                                    <th scope="col" th:text="#{phonebook.field.city}"></th>
                                     <th scope="col" th:text="#{phonebook.field.email}"></th>
                                 </tr>
                                 </thead>
@@ -135,7 +137,9 @@
                                             <span th:text="${phone.number()}"></span>
                                         </span>
                                     </td>
-                                    <td th:text="${contact.address().singleLine()}"></td>
+                                    <td th:text="${contact.address().street()}"></td>
+                                    <td th:text="${contact.address().postalCode()}"></td>
+                                    <td th:text="${contact.address().city()}"></td>
                                     <td th:text="${contact.email()}"></td>
                                 </tr>
                                 </tbody>

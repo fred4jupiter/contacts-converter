@@ -50,7 +50,7 @@ class PhonebookControllerTest {
 
         convert("LAST_AND_FIRST_NAME", "STREET", "POSTAL_CODE", "CITY", "HOME_AREA_CODE", "HOME_NUMBER", "MOBILE_AREA_CODE", "MOBILE_NUMBER", "");
         assertThat(mvc.get().uri("/phonebook").session(session).locale(Locale.GERMAN)).hasStatusOk()
-            .bodyText().contains("Importierte Kontakte: 1 (Zeilen in der Excel-Datei: 1)", "<td>Feuerstein</td>", "<td>Alf</td>", "Sonstwostr. 1, ", "023456546548", "FRITZ!Box-XML-Datei herunterladen", "Gigaset-XML-Datei herunterladen",
+            .bodyText().contains("Importierte Kontakte: 1 (Zeilen in der Excel-Datei: 1)", "<td>Feuerstein</td>", "<td>Alf</td>", "<td>Sonstwostr. 1</td>", "<td>12345</td>", "<td>Berlin</td>", "023456546548", "FRITZ!Box-XML-Datei herunterladen", "Gigaset-XML-Datei herunterladen",
                 "vCard-Datei herunterladen", "Google-Kontakte-CSV-Datei herunterladen", "LDIF-Datei herunterladen");
 
         MvcTestResult download = mvc.get().uri("/phonebook/download").session(session).exchange();
