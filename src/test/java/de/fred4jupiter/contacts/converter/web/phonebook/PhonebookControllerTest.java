@@ -38,6 +38,7 @@ class PhonebookControllerTest {
         assertThat(mvc.get().uri("/phonebook/download/gigaset")).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(mvc.get().uri("/phonebook/download/vcard")).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(mvc.get().uri("/phonebook/download/google")).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(mvc.get().uri("/phonebook/download/ldif")).hasStatus(HttpStatus.NOT_FOUND);
     }
 
     @Test
@@ -49,7 +50,7 @@ class PhonebookControllerTest {
         convert("LAST_AND_FIRST_NAME", "STREET", "POSTAL_CODE", "CITY", "HOME_AREA_CODE", "HOME_NUMBER", "MOBILE_AREA_CODE", "MOBILE_NUMBER", "");
         assertThat(mvc.get().uri("/phonebook").session(session).locale(Locale.GERMAN)).hasStatusOk()
             .bodyText().contains("<td>Feuerstein</td>", "<td>Alf</td>", "Sonstwostr. 1, ", "023456546548", "FRITZ!Box-XML-Datei herunterladen", "Gigaset-XML-Datei herunterladen",
-                "vCard-Datei herunterladen", "Google-Kontakte-CSV-Datei herunterladen");
+                "vCard-Datei herunterladen", "Google-Kontakte-CSV-Datei herunterladen", "LDIF-Datei herunterladen");
 
         MvcTestResult download = mvc.get().uri("/phonebook/download").session(session).exchange();
         assertThat(download).hasStatusOk().hasContentType("application/xml")
@@ -73,6 +74,11 @@ class PhonebookControllerTest {
         assertThat(google).hasStatusOk().hasContentType("text/csv;charset=UTF-8")
             .hasHeader("Content-Disposition", "attachment; filename=\"contacts_google.csv\"");
         assertThat(google).bodyText().contains("Alf,Feuerstein,,,Home,023456546548,Mobile,016545678345,,,Home,Sonstwostr. 1,Berlin,");
+
+        MvcTestResult ldif = mvc.get().uri("/phonebook/download/ldif").session(session).exchange();
+        assertThat(ldif).hasStatusOk().hasContentType("text/x-ldif;charset=UTF-8")
+            .hasHeader("Content-Disposition", "attachment; filename=\"contacts.ldif\"");
+        assertThat(ldif).bodyText().contains("dn: cn=Alf Feuerstein", "homePhone: 023456546548", "mozillaHomeStreet: Sonstwostr. 1");
     }
 
     @Test

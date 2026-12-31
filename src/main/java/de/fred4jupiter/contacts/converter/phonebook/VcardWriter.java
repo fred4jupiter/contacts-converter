@@ -1,12 +1,9 @@
 package de.fred4jupiter.contacts.converter.phonebook;
 
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 /**
  * Writes contacts as vCards (RFC 2426). Version 3.0 is used because it is supported by more address books than 4.0.
@@ -30,15 +27,12 @@ public class VcardWriter {
     private void appendContact(StringBuilder out, Contact contact) {
         String lastName = PlainText.clean(contact.lastName());
         String firstName = PlainText.clean(contact.firstName());
-        String displayName = Stream.of(firstName, lastName)
-            .filter(StringUtils::isNotEmpty)
-            .collect(Collectors.joining(" "));
 
         appendLine(out, "BEGIN:VCARD");
         appendLine(out, "VERSION:3.0");
         // last name, first name, additional names, prefixes and suffixes
         appendLine(out, "N:" + escape(lastName) + ";" + escape(firstName) + ";;;");
-        appendLine(out, "FN:" + escape(displayName));
+        appendLine(out, "FN:" + escape(PlainText.clean(contact.displayName())));
         for (PhoneNumber phoneNumber : contact.phoneNumbers()) {
             appendLine(out, "TEL;TYPE=" + toVcardType(phoneNumber.type()) + ":" + phoneNumber.number());
         }

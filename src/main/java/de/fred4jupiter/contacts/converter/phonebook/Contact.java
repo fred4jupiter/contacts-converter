@@ -30,8 +30,17 @@ public record Contact(String lastName, String firstName, List<PhoneNumber> phone
      * @return the full name in the format "last name, first name"
      */
     public String name() {
-        return Stream.of(lastName, firstName)
-            .filter(StringUtils::isNotEmpty)
-            .collect(Collectors.joining(", "));
+        return join(", ", lastName, firstName);
+    }
+
+    /**
+     * @return the full name in the format "first name last name"
+     */
+    public String displayName() {
+        return join(" ", firstName, lastName);
+    }
+
+    private static String join(String separator, String... names) {
+        return Stream.of(names).filter(StringUtils::isNotEmpty).collect(Collectors.joining(separator));
     }
 }

@@ -11,6 +11,7 @@ import de.fred4jupiter.contacts.converter.phonebook.FritzboxPhonebookWriter;
 import de.fred4jupiter.contacts.converter.phonebook.GigasetPhonebookWriter;
 import de.fred4jupiter.contacts.converter.phonebook.GoogleContactsWriter;
 import de.fred4jupiter.contacts.converter.phonebook.InvalidMappingException;
+import de.fred4jupiter.contacts.converter.phonebook.LdifWriter;
 import de.fred4jupiter.contacts.converter.phonebook.VcardWriter;
 import de.fred4jupiter.contacts.converter.web.WebMessageUtil;
 import org.apache.commons.lang3.StringUtils;
@@ -39,8 +40,8 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 
 /**
- * Converts an Excel sheet to a FRITZ!Box or Gigaset phone book, to vCards or to a CSV file for Google Contacts in three steps:
- * upload the file, map the columns to the contact fields and download the converted file.
+ * Converts an Excel sheet to a FRITZ!Box or Gigaset phone book, to vCards, to an LDIF file or to a CSV file for Google Contacts
+ * in three steps: upload the file, map the columns to the contact fields and download the converted file.
  */
 @Controller
 @RequestMapping("/phonebook")
@@ -57,9 +58,13 @@ public class PhonebookController {
 
     static final String GOOGLE_DOWNLOAD_FILE_NAME = "contacts_google.csv";
 
+    static final String LDIF_DOWNLOAD_FILE_NAME = "contacts.ldif";
+
     private static final MediaType VCARD_MEDIA_TYPE = new MediaType("text", "vcard", StandardCharsets.UTF_8);
 
     private static final MediaType CSV_MEDIA_TYPE = new MediaType("text", "csv", StandardCharsets.UTF_8);
+
+    private static final MediaType LDIF_MEDIA_TYPE = new MediaType("text", "x-ldif", StandardCharsets.UTF_8);
 
     private static final Logger LOG = LoggerFactory.getLogger(PhonebookController.class);
 
@@ -83,11 +88,14 @@ public class PhonebookController {
 
     private final GoogleContactsWriter googleContactsWriter;
 
+    private final LdifWriter ldifWriter;
+
     private final WebMessageUtil webMessageUtil;
 
     public PhonebookController(ExcelReader excelReader, ColumnMappingSuggester columnMappingSuggester, ContactConverter contactConverter,
                                FritzboxPhonebookWriter phonebookWriter, GigasetPhonebookWriter gigasetPhonebookWriter,
-                               VcardWriter vcardWriter, GoogleContactsWriter googleContactsWriter, WebMessageUtil webMessageUtil) {
+                               VcardWriter vcardWriter, GoogleContactsWriter googleContactsWriter, LdifWriter ldifWriter,
+                               WebMessageUtil webMessageUtil) {
         this.excelReader = excelReader;
         this.columnMappingSuggester = columnMappingSuggester;
         this.contactConverter = contactConverter;
@@ -95,6 +103,7 @@ public class PhonebookController {
         this.gigasetPhonebookWriter = gigasetPhonebookWriter;
         this.vcardWriter = vcardWriter;
         this.googleContactsWriter = googleContactsWriter;
+        this.ldifWriter = ldifWriter;
         this.webMessageUtil = webMessageUtil;
     }
 
@@ -201,6 +210,15 @@ public class PhonebookController {
         }
 
         return fileDownload(googleContactsWriter.write(command.getResult().contacts()), CSV_MEDIA_TYPE, GOOGLE_DOWNLOAD_FILE_NAME);
+    }
+
+    @GetMapping("/download/ldif")
+    public ResponseEntity<byte[]> downloadLdif(@ModelAttribute(value = COMMAND_NAME, binding = false) PhonebookCommand command) {
+        if (!hasContacts(command)) {
+            return ResponseEntity.notFound().build();
+        }
+
+        return fileDownload(ldifWriter.write(command.getResult().contacts()), LDIF_MEDIA_TYPE, LDIF_DOWNLOAD_FILE_NAME);
     }
 
     private boolean hasContacts(PhonebookCommand command) {
