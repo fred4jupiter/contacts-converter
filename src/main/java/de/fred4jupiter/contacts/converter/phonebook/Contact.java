@@ -9,8 +9,8 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * @param lastName  value of the name column, contains the full name if the sheet has no separate column for the first name
- * @param firstName empty if the sheet has no separate column for the first name
+ * @param lastName  contains the full name if the first name is not known separately
+ * @param firstName empty if it is not known separately
  */
 public record Contact(String lastName, String firstName, List<PhoneNumber> phoneNumbers) implements Serializable {
 
@@ -25,19 +25,5 @@ public record Contact(String lastName, String firstName, List<PhoneNumber> phone
         return Stream.of(lastName, firstName)
             .filter(StringUtils::isNotEmpty)
             .collect(Collectors.joining(", "));
-    }
-
-    /**
-     * @return the last name without the first name, even if a single name column contains "last name, first name"
-     */
-    public String surname() {
-        return firstName.isEmpty() ? StringUtils.substringBefore(lastName, ",").trim() : lastName;
-    }
-
-    /**
-     * @return the first name, taken from a single name column if it contains "last name, first name"
-     */
-    public String givenName() {
-        return firstName.isEmpty() ? StringUtils.substringAfter(lastName, ",").trim() : firstName;
     }
 }

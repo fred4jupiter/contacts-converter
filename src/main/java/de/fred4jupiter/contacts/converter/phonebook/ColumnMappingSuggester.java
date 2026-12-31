@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Suggests the contact field of each column based on the column headers.
+ * Suggests the contact field of each column based on the column headers and values.
  */
 @Component
 public class ColumnMappingSuggester {
@@ -26,6 +26,7 @@ public class ColumnMappingSuggester {
                 mappings.set(i, field);
             }
         }
+        suggestCombinedName(table, mappings);
         splitAreaCodes(table, mappings);
         return mappings;
     }
@@ -38,6 +39,30 @@ public class ColumnMappingSuggester {
             }
         }
         return null;
+    }
+
+    /**
+     * A name column contains both names if there is no column for the first name and most values contain a comma. A
+     * combined column replaces separate name columns, because they cannot be used together.
+     */
+    private void suggestCombinedName(ExcelTable table, List<ContactField> mappings) {
+        int nameIndex = mappings.indexOf(ContactField.NAME);
+        if (nameIndex >= 0 && !mappings.contains(ContactField.FIRST_NAME) && !mappings.contains(ContactField.LAST_AND_FIRST_NAME)
+            && mostValuesContainComma(table, nameIndex)) {
+            mappings.set(nameIndex, ContactField.LAST_AND_FIRST_NAME);
+        }
+        if (mappings.contains(ContactField.LAST_AND_FIRST_NAME)) {
+            mappings.replaceAll(field -> field == ContactField.NAME || field == ContactField.FIRST_NAME ? null : field);
+        }
+    }
+
+    private boolean mostValuesContainComma(ExcelTable table, int columnIndex) {
+        List<String> values = table.rows().stream()
+            .map(row -> row.values().get(columnIndex))
+            .filter(value -> !value.isEmpty())
+            .toList();
+        long withComma = values.stream().filter(value -> value.contains(",")).count();
+        return withComma * 2 > values.size();
     }
 
     /**

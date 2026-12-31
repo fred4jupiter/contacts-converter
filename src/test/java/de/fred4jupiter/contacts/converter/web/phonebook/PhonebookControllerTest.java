@@ -37,6 +37,7 @@ class PhonebookControllerTest {
         assertThat(mvc.get().uri("/phonebook/download")).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(mvc.get().uri("/phonebook/download/gigaset")).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(mvc.get().uri("/phonebook/download/vcard")).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(mvc.get().uri("/phonebook/download/google")).hasStatus(HttpStatus.NOT_FOUND);
     }
 
     @Test
@@ -45,10 +46,10 @@ class PhonebookControllerTest {
         assertThat(mvc.get().uri("/phonebook").session(session).locale(Locale.ENGLISH)).hasStatusOk()
             .bodyText().contains("phonebook-example.xlsx", "Feuerstein, Alf", "Column F (no header)");
 
-        convert("NAME", "", "", "", "HOME_AREA_CODE", "HOME_NUMBER", "MOBILE_AREA_CODE", "MOBILE_NUMBER", "");
+        convert("LAST_AND_FIRST_NAME", "", "", "", "HOME_AREA_CODE", "HOME_NUMBER", "MOBILE_AREA_CODE", "MOBILE_NUMBER", "");
         assertThat(mvc.get().uri("/phonebook").session(session).locale(Locale.GERMAN)).hasStatusOk()
-            .bodyText().contains("023456546548", "FRITZ!Box-XML-Datei herunterladen", "Gigaset-XML-Datei herunterladen",
-                "vCard-Datei herunterladen");
+            .bodyText().contains("<td>Feuerstein</td>", "<td>Alf</td>", "023456546548", "FRITZ!Box-XML-Datei herunterladen", "Gigaset-XML-Datei herunterladen",
+                "vCard-Datei herunterladen", "Google-Kontakte-CSV-Datei herunterladen");
 
         MvcTestResult download = mvc.get().uri("/phonebook/download").session(session).exchange();
         assertThat(download).hasStatusOk().hasContentType("application/xml")
@@ -67,6 +68,11 @@ class PhonebookControllerTest {
             .hasHeader("Content-Disposition", "attachment; filename=\"contacts.vcf\"");
         assertThat(vcard).bodyText().contains("N:Feuerstein;Alf;;;", "FN:Alf Feuerstein",
             "TEL;TYPE=HOME,VOICE:023456546548", "TEL;TYPE=CELL:016545678345");
+
+        MvcTestResult google = mvc.get().uri("/phonebook/download/google").session(session).exchange();
+        assertThat(google).hasStatusOk().hasContentType("text/csv;charset=UTF-8")
+            .hasHeader("Content-Disposition", "attachment; filename=\"contacts_google.csv\"");
+        assertThat(google).bodyText().contains("Alf,Feuerstein,Home,023456546548,Mobile,016545678345,,");
     }
 
     @Test

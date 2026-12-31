@@ -1,6 +1,5 @@
-package de.fred4jupiter.contacts.converter.web;
+package de.fred4jupiter.contacts.converter.config;
 
-import de.fred4jupiter.contacts.converter.config.LocaleConfig;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

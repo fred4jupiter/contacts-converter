@@ -43,8 +43,8 @@ public class GigasetPhonebookWriter {
 
     private void writeEntry(XMLStreamWriter writer, Contact contact) throws XMLStreamException {
         writer.writeEmptyElement("entry");
-        writeName(writer, "surname", contact.surname());
-        writeName(writer, "name", contact.givenName());
+        writeName(writer, "surname", contact.lastName());
+        writeName(writer, "name", contact.firstName());
         writeNumbers(writer, "office", contact, PhoneType.WORK);
         writeNumbers(writer, "mobile", contact, PhoneType.MOBILE);
         writeNumbers(writer, "home", contact, PhoneType.HOME);

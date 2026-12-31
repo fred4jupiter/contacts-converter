@@ -12,6 +12,7 @@ import java.util.List;
 import static de.fred4jupiter.contacts.converter.phonebook.ContactField.FIRST_NAME;
 import static de.fred4jupiter.contacts.converter.phonebook.ContactField.HOME_AREA_CODE;
 import static de.fred4jupiter.contacts.converter.phonebook.ContactField.HOME_NUMBER;
+import static de.fred4jupiter.contacts.converter.phonebook.ContactField.LAST_AND_FIRST_NAME;
 import static de.fred4jupiter.contacts.converter.phonebook.ContactField.MOBILE_AREA_CODE;
 import static de.fred4jupiter.contacts.converter.phonebook.ContactField.MOBILE_NUMBER;
 import static de.fred4jupiter.contacts.converter.phonebook.ContactField.NAME;
@@ -30,7 +31,7 @@ class ContactConverterTest {
             List.of("A", "Berlin", "030", "123", "0165", "456", ""));
 
         assertThat(suggester.suggestMapping(table))
-            .containsExactly(NAME, null, HOME_AREA_CODE, HOME_NUMBER, MOBILE_AREA_CODE, MOBILE_NUMBER, null);
+            .containsExactly(LAST_AND_FIRST_NAME, null, HOME_AREA_CODE, HOME_NUMBER, MOBILE_AREA_CODE, MOBILE_NUMBER, null);
     }
 
     @Test
@@ -38,6 +39,37 @@ class ContactConverterTest {
         ExcelTable table = table(List.of("Nachname", "Vorname", "Telefon", ""), List.of("A", "B", "030 123", ""));
 
         assertThat(suggester.suggestMapping(table)).containsExactly(NAME, FIRST_NAME, HOME_NUMBER, null);
+    }
+
+    @Test
+    void suggestsCombinedNameBasedOnValues() {
+        assertThat(suggester.suggestMapping(table(List.of("Name", "Telefon"), List.of("A, B", "1"), List.of("C, D", "2"), List.of("E", "3"))))
+            .containsExactly(LAST_AND_FIRST_NAME, HOME_NUMBER);
+        assertThat(suggester.suggestMapping(table(List.of("Name", "Telefon"), List.of("A, B", "1"), List.of("C", "2"))))
+            .containsExactly(NAME, HOME_NUMBER);
+        assertThat(suggester.suggestMapping(table(List.of("Name", "Vorname"), List.of("A, B", "C")))).containsExactly(NAME, FIRST_NAME);
+        assertThat(suggester.suggestMapping(table(List.of("Name, Vorname", "Nachname", "Vorname"), List.of("A, B", "A", "B"))))
+            .containsExactly(LAST_AND_FIRST_NAME, null, null);
+    }
+
+    @Test
+    void splitsCombinedName() {
+        ExcelTable table = table(List.of("", ""), List.of("Feuerstein , Alf", "1"), List.of("Company", "2"), List.of(",", "3"));
+
+        ConversionResult result = converter.convert(table, List.of(LAST_AND_FIRST_NAME, HOME_NUMBER));
+
+        assertThat(result.contacts()).containsExactly(
+            new Contact("Feuerstein", "Alf", List.of(new PhoneNumber(PhoneType.HOME, "1"))),
+            new Contact("Company", "", List.of(new PhoneNumber(PhoneType.HOME, "2"))));
+        assertThat(result.warnings()).containsExactly(new ConversionWarning(4, "phonebook.warning.noName", ""));
+    }
+
+    @Test
+    void doesNotSplitSeparateName() {
+        ExcelTable table = table(List.of("", ""), List.of("Company, Inc.", "1"));
+
+        assertThat(converter.convert(table, List.of(NAME, HOME_NUMBER)).contacts())
+            .containsExactly(new Contact("Company, Inc.", "", List.of(new PhoneNumber(PhoneType.HOME, "1"))));
     }
 
     @Test
@@ -73,6 +105,7 @@ class ContactConverterTest {
         assertInvalidMapping("phonebook.msg.nameNotMapped", null, HOME_NUMBER);
         assertInvalidMapping("phonebook.msg.numberNotMapped", NAME, HOME_AREA_CODE);
         assertInvalidMapping("phonebook.msg.duplicateMapping", NAME, NAME);
+        assertInvalidMapping("phonebook.msg.ambiguousName", LAST_AND_FIRST_NAME, FIRST_NAME);
     }
 
     private void assertInvalidMapping(String msgKey, ContactField... mappings) {

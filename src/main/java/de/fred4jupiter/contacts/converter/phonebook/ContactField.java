@@ -7,7 +7,13 @@ import java.util.List;
  */
 public enum ContactField {
 
-    NAME("phonebook.field.name", "namevorname", "name", "nachname", "familienname", "lastname", "surname", "fullname", "kontakt"),
+    NAME("phonebook.field.name", "name", "nachname", "familienname", "lastname", "surname", "fullname", "kontakt"),
+
+    /**
+     * Both names in one column in the format "last name, first name", used instead of the two separate fields.
+     */
+    LAST_AND_FIRST_NAME("phonebook.field.lastAndFirstName", "namevorname", "nachnamevorname", "familiennamevorname", "lastnamefirstname",
+        "surnamefirstname"),
 
     FIRST_NAME("phonebook.field.firstName", "vorname", "firstname", "givenname"),
 

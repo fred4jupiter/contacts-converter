@@ -112,12 +112,14 @@
                                 <thead>
                                 <tr>
                                     <th scope="col" th:text="#{phonebook.field.name}"></th>
+                                    <th scope="col" th:text="#{phonebook.field.firstName}"></th>
                                     <th scope="col" th:text="#{phonebook.numbers}"></th>
                                 </tr>
                                 </thead>
                                 <tbody>
                                 <tr th:each="contact : ${result.contacts()}">
-                                    <td th:text="${contact.name()}"></td>
+                                    <td th:text="${contact.lastName()}"></td>
+                                    <td th:text="${contact.firstName()}"></td>
                                     <td>
                                         <span th:each="phone : ${contact.phoneNumbers()}" class="me-3 text-nowrap">
                                             <span class="badge text-bg-light border" th:text="#{${phone.type().msgKey}}"></span>
@@ -136,6 +138,9 @@
                         </a>
                         <a th:href="@{/phonebook/download/vcard}" class="btn btn-success">
                             <i class="fas fa-download" aria-hidden="true"></i> <span th:text="#{phonebook.download.vcard.button}"></span>
+                        </a>
+                        <a th:href="@{/phonebook/download/google}" class="btn btn-success">
+                            <i class="fas fa-download" aria-hidden="true"></i> <span th:text="#{phonebook.download.google.button}"></span>
                         </a>
                     </th:block>
                 </th:block>

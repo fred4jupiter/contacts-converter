@@ -28,17 +28,17 @@ public class VcardWriter {
     }
 
     private void appendContact(StringBuilder out, Contact contact) {
-        String surname = clean(contact.surname());
-        String givenName = clean(contact.givenName());
-        String displayName = Stream.of(givenName, surname)
+        String lastName = PlainText.clean(contact.lastName());
+        String firstName = PlainText.clean(contact.firstName());
+        String displayName = Stream.of(firstName, lastName)
             .filter(StringUtils::isNotEmpty)
             .collect(Collectors.joining(" "));
 
         appendLine(out, "BEGIN:VCARD");
         appendLine(out, "VERSION:3.0");
         // last name, first name, additional names, prefixes and suffixes
-        appendLine(out, "N:" + escape(surname) + ";" + escape(givenName) + ";;;");
-        appendLine(out, "FN:" + escape(StringUtils.defaultIfEmpty(displayName, clean(contact.name()))));
+        appendLine(out, "N:" + escape(lastName) + ";" + escape(firstName) + ";;;");
+        appendLine(out, "FN:" + escape(displayName));
         for (PhoneNumber phoneNumber : contact.phoneNumbers()) {
             appendLine(out, "TEL;TYPE=" + toVcardType(phoneNumber.type()) + ":" + phoneNumber.number());
         }
@@ -51,13 +51,6 @@ public class VcardWriter {
             case MOBILE -> "CELL";
             case WORK -> "WORK,VOICE";
         };
-    }
-
-    /**
-     * Replaces line breaks by spaces and removes other control characters.
-     */
-    private String clean(String text) {
-        return StringUtils.normalizeSpace(text.replaceAll("[\\p{Cntrl}&&[^\\s]]", ""));
     }
 
     private String escape(String text) {

@@ -16,7 +16,7 @@ class VcardWriterTest {
         String vcards = write(
             new Contact("Mustermann", "Max", List.of(new PhoneNumber(PhoneType.HOME, "030123"),
                 new PhoneNumber(PhoneType.MOBILE, "+491711234567"), new PhoneNumber(PhoneType.WORK, "02261123456"))),
-            new Contact("Musterfrau, Anna", "", List.of(new PhoneNumber(PhoneType.WORK, "02762123456"))));
+            new Contact("Musterfrau", "Anna", List.of(new PhoneNumber(PhoneType.WORK, "02762123456"))));
 
         assertThat(vcards).isEqualTo("""
             BEGIN:VCARD

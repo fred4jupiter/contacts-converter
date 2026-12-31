@@ -1,9 +1,10 @@
 # contacts-converter
-Web app that converts contacts from an Excel sheet to a FRITZ!Box or Gigaset phone book (XML) or to a vCard file (`.vcf`).
+Web app that converts contacts from an Excel sheet to a FRITZ!Box or Gigaset phone book (XML), to a vCard file (`.vcf`) or to a CSV file for Google Contacts.
 
 1. Upload an Excel file (`.xlsx` or `.xls`). The first sheet with content is used, its first row must contain the column headers.
 2. Select which columns to import. The columns are preselected based on their headers.
-3. Check the converted contacts and download the XML file for FRITZ!Box or Gigaset or the vCard file (version 3.0, one file with all contacts).
+   A column in the format "last name, first name" can be split into both names.
+3. Check the converted contacts and download the XML file for FRITZ!Box or Gigaset, the vCard file (version 3.0, one file with all contacts) or the CSV file for Google Contacts.
 
 ## Host a phone book
 Upload a FRITZ!Box or Gigaset phone book (XML) at `/hosting` to get a URL (`/hosting/<random id>/phonebook.xml`) from which it can be downloaded.
